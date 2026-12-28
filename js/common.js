@@ -8,6 +8,19 @@ export const signed = (n) => (n > 0 ? `+${n}` : money(n));
 
 export const roomFromURL = () => (new URLSearchParams(location.search).get('room') || '').toUpperCase();
 
+/** A category picture: an emoji, an image path, or nothing. */
+export function picture(src) {
+  if (!src) return '';
+  return src.includes('/') ? `<img class="art" src="${esc(src)}" alt="">` : `<span class="art emoji">${esc(src)}</span>`;
+}
+
+/** Each game can set its own highlight colour. */
+export function theme(color) {
+  const root = document.documentElement.style;
+  if (/^#[0-9a-f]{6}$/i.test(color || '')) root.setProperty('--accent', color);
+  else root.removeProperty('--accent');
+}
+
 /** Redraws only when the markup changes, so typing and focus survive updates. */
 export function paint(element, html) {
   if (element.dataset.html === html) return false;

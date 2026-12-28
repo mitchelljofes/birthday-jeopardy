@@ -1,5 +1,7 @@
 {
   "title": "Practice Game",
+  "host": "Mitch",
+  "color": "#ff8a1f",
   "bonusPoints": 50,
   "categories": [
     {

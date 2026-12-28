@@ -7,6 +7,12 @@
           ".write": true,
           ".validate": "newData.isString() && newData.val().length < 100000"
         },
+        "art": {
+          ".write": true,
+          "$col": {
+            ".validate": "newData.isString() && newData.val().length < 60000"
+          }
+        },
         "players": {
           "$pid": {
             ".write": true,

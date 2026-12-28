@@ -1,6 +1,7 @@
-import { apply, boardCleared, clampWager, currentClue, newGame, publicView, roomCode, submissionKey, validateBank, wagerMax } from './game.js';
+import { apply, boardCleared, clampWager, currentClue, newGame, publicView, roomArt, roomCode, submissionKey, validateBank, wagerMax } from './game.js';
+import { DRAFT_KEY, toBank } from './draft.js';
 import { connect } from './sync.js';
-import { $, banner, esc, money, paint, practiceNotice, problem, signed } from './common.js';
+import { $, banner, esc, money, paint, practiceNotice, problem, signed, theme } from './common.js';
 
 const SAVE_KEY = 'bj-host';
 const main = $('#main');
@@ -59,8 +60,24 @@ function listen() {
   ];
 }
 
+/** The game saved by the builder page on this device, if any. */
+function myDraft() {
+  try { return JSON.parse(localStorage.getItem(DRAFT_KEY)); } catch { return null; }
+}
+
 async function fetchBank(mode) {
-  if (mode === 'party' && localBank) return localBank;
+  if (mode === 'file') {
+    const bank = localBank ?? state?.bank;
+    if (!bank) throw new Error('Choose the game file again.');
+    return bank;
+  }
+  if (mode === 'mine') {
+    const draft = myDraft();
+    if (!draft) throw new Error('No game has been built on this device yet.');
+    const { bank, problem: missing } = toBank(draft);
+    if (missing) throw new Error(`Finish your game in the builder first. ${missing}`);
+    return bank;
+  }
   const file = mode === 'test' ? 'test-questions.json' : 'questions.json';
   const response = await fetch(file, { cache: 'no-store' });
   if (!response.ok) throw new Error(`Could not load ${file}.`);
@@ -82,6 +99,7 @@ async function begin(mode, keepRoom) {
     remote = { buzz: {}, inbox: {} };
     published = '';
     save();
+    sync.set(`rooms/${code}/art`, roomArt(bank)).catch(() => {});
     publish();
     listen();
     render();
@@ -113,13 +131,21 @@ function playerList() {
 }
 
 function setupScreen() {
+  const draft = myDraft();
+  const games = [
+    draft && ['mine', draft.title || 'My game'],
+    localBank && ['file', localBank.title || 'Game from file'],
+    ['party', "Mitch's game"],
+    ['test', 'Test game'],
+  ].filter(Boolean);
   return `<h1>Start a game</h1>
-    <p>Pick which questions to use. You get a room code for the TV and phones.</p>
-    ${actions(act('Party game', 'begin', 'primary', { mode: 'party' }), act('Test game', 'begin', 'secondary', { mode: 'test' }))}
-    <details class="file"><summary>Use a private questions file for the party game</summary>
-      <p>Pick a questions file saved on this device. It is never uploaded.</p>
+    <p>Pick a game. You get a room code for the TV and phones.</p>
+    ${actions(...games.map(([mode, label], i) => act(esc(label), 'begin', i ? 'secondary' : 'primary', { mode })))}
+    <p><a href="build.html">Make your own game</a></p>
+    <details class="file"><summary>Play a game file saved on this device</summary>
+      <p>The file stays on this device apart from what appears on screen.</p>
       <input type="file" id="bankfile" accept=".json,application/json">
-      <p id="bankstatus" class="quiet">${localBank ? 'Private file loaded.' : ''}</p>
+      <p id="bankstatus" class="quiet" role="status">${localBank ? 'Game file loaded. Pick it above.' : ''}</p>
     </details>`;
 }
 
@@ -169,7 +195,9 @@ function phaseScreen() {
       }
       const out = Object.keys(s.locked).map(name).join(', ');
       return `${card}<p class="step">Buzzers are open.${out ? ` Out on this clue: ${out}.` : ''}</p>
-        ${actions(act('Show choices', 'showChoices'), act('Reveal answer, no points', 'reveal', 'quietly'))}`;
+        ${clue.choices
+          ? actions(act('Show choices', 'showChoices'), act('Reveal answer, no points', 'reveal', 'quietly'))
+          : actions(act('Reveal answer, no points', 'reveal'))}`;
     }
     case 'choices':
       return `${card}<p class="step">${count} of ${total} have picked.</p>
@@ -236,12 +264,11 @@ function toolsPanel() {
     ${[-100, -50, 50, 100].map((d) => act(signed(d), 'adjust', 'small', { id, delta: d })).join('')}
     ${act(confirming === `remove-${id}` ? 'Tap again to remove' : 'Remove', 'remove', 'small', { id })}</li>`);
   const two = (key, label) => (confirming === key ? 'Tap again to confirm' : label);
-  return `<p>Room <b>${state.code}</b>, ${state.mode === 'test' ? 'test' : 'party'} questions.
+  return `<p>Room <b>${state.code}</b>, ${esc(state.bank.title)}.
       <a href="tv.html?room=${state.code}" target="_blank">Open main screen</a></p>
     <ul class="scores">${rows.join('')}</ul>
     ${state.history.length ? act('Undo last step', 'undo', 'secondary') : ''}
-    ${act(two('again-test', 'Restart with test questions'), 'again', 'quietly', { mode: 'test' })}
-    ${act(two('again-party', 'Restart with party questions'), 'again', 'quietly', { mode: 'party' })}
+    ${act(two(`again-${state.mode}`, 'Restart this game'), 'again', 'quietly', { mode: state.mode })}
     ${act(two('newroom', 'Close this game'), 'newroom', 'quietly')}`;
 }
 
@@ -251,6 +278,7 @@ function render() {
     paint(main, setupScreen());
     return;
   }
+  theme(state.bank.color);
   const focused = document.activeElement?.id;
   if (paint(main, phaseScreen()) && focused === 'ddwager') {
     const field = $('#ddwager');
@@ -298,6 +326,7 @@ document.addEventListener('click', (event) => {
       localStorage.removeItem(SAVE_KEY);
       stopListening.forEach((stop) => stop());
       state = null;
+      theme();
       return render();
     case 'remove':
       if (!confirmed(`remove-${id}`)) return;
@@ -325,7 +354,8 @@ document.addEventListener('change', async (event) => {
     } catch (error) {
       wrong = error.message;
     }
-    $('#bankstatus').textContent = wrong ? `Not loaded: ${wrong}` : 'Private file loaded. Now tap Party game.';
+    if (wrong) $('#bankstatus').textContent = `Not loaded: ${wrong}`;
+    else render();
   }
 });
 

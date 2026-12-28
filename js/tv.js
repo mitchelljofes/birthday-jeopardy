@@ -1,12 +1,13 @@
 // Main screen. It only ever reads the public state the host publishes.
 import { connect } from './sync.js';
-import { $, esc, money, paint, parseState, practiceNotice, problem, roomFromURL, signed } from './common.js';
+import { $, esc, money, paint, parseState, picture, practiceNotice, problem, roomFromURL, signed, theme } from './common.js';
 
 const stage = $('#stage');
 const scores = $('#scores');
 const code = roomFromURL();
 let sync;
 let view = null;
+let photos = {};
 
 const name = (id) => esc(view.players.find((p) => p.id === id)?.name ?? '');
 
@@ -14,12 +15,12 @@ function brick(col, body) {
   return `<div class="bigbrick c${col % 6}">${body}</div>`;
 }
 
-// A category's picture: any image path in the question file, or nothing.
-const picture = (src) => (src ? `<img class="art" src="${esc(src)}" alt="">` : '');
+// Uploaded photos arrive separately from the rest of the state.
+const art = (src) => picture(src?.startsWith('room:') ? photos[src.slice(5)] : src);
 
 function board() {
   const columns = view.board.map((cat, c) => `<div class="column c${c % 6}">
-    <h2>${picture(cat.art)}<span>${esc(cat.name)}</span></h2>
+    <h2>${art(cat.art)}<span>${esc(cat.name)}</span></h2>
     ${cat.clues.map((clue) => `<div class="tile ${clue.used ? 'used' : ''}">${clue.used ? '' : clue.value}</div>`).join('')}
   </div>`).join('');
   const turn = view.picker ? `<p class="turn">${name(view.picker)} picks</p>` : '';
@@ -28,7 +29,7 @@ function board() {
 
 function clueScreen() {
   const clue = view.clue;
-  const head = `<p class="where">${picture(clue.art)}<span>${esc(clue.category)} for ${clue.value}</span></p>`;
+  const head = `<p class="where">${art(clue.art)}<span>${esc(clue.category)} for ${clue.value}</span></p>`;
   if (view.phase === 'dd_wager') {
     return brick(clue.col, `${head}<p class="shout">Daily Double!</p><p class="sub">${name(view.picker)} is making a wager</p>`);
   }
@@ -53,7 +54,7 @@ function clueScreen() {
 
 function finalScreen() {
   const f = view.final;
-  const head = `<p class="where">${picture(f.art)}<span>Final Jeopardy: ${esc(f.category)}</span></p>`;
+  const head = `<p class="where">${art(f.art)}<span>Final Jeopardy: ${esc(f.category)}</span></p>`;
   if (view.phase === 'final_wager') {
     return brick(5, `${head}<p class="shout">Make your wager</p><p class="sub">${view.submitted.length} of ${view.players.length} are in</p>`);
   }
@@ -73,7 +74,7 @@ function screen() {
   switch (view.phase) {
     case 'lobby':
       return brick(4, `<p class="where">${esc(view.title)}</p>
-        <div class="gallery">${view.board.map((cat) => picture(cat.art)).join('')}</div>
+        <div class="gallery">${view.board.map((cat) => art(cat.art)).join('')}</div>
         <p class="sub">On your phone, go to <b>${esc(new URL('./', location.href).href.replace(/^https?:\/\//, ''))}</b></p>
         <p class="roomcode">${view.code}</p>
         <p class="sub">${view.players.length ? view.players.map((p) => esc(p.name)).join(', ') : 'Waiting for players'}</p>`);
@@ -104,6 +105,8 @@ function render() {
   if (!view) return;
   $('#room').textContent = view.code;
   $('h1').textContent = view.title;
+  document.title = `Main screen - ${view.title}`;
+  theme(view.color);
   paint(stage, screen());
   paint(scores, scoreStrip());
   tick();
@@ -139,6 +142,7 @@ try {
       if (view) render();
       else askForCode(`No game found for ${code}. Check the code.`);
     });
+    sync.on(`rooms/${code}/art`, (value) => { photos = value || {}; render(); });
     setInterval(tick, 250);
   }
 } catch (error) {

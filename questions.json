@@ -1,5 +1,7 @@
 {
   "title": "Mitch's Birthday Jeopardy",
+  "host": "Mitch",
+  "color": "#ff8a1f",
   "bonusPoints": 50,
   "categories": [
     {
@@ -13,9 +15,9 @@
           "talk": "Grievous, the Fetts, Bossk and Embo",
           "choices": [
             "Ahsoka Tano",
-            "Captain Kirk",
-            "Frodo Baggins",
-            "Buzz Lightyear"
+            "Spock",
+            "Star-Lord",
+            "Commander Shepard"
           ],
           "choicePrompt": "Which of these is a Star Wars character?",
           "bonus": true
@@ -27,9 +29,9 @@
           "talk": "The Gungan Sniper gamer tag",
           "choices": [
             "Gungan",
-            "Ewok",
+            "Twi'lek",
             "Rodian",
-            "Twi'lek"
+            "Kaminoan"
           ]
         },
         {
@@ -39,9 +41,9 @@
           "talk": "Your favorite film",
           "choices": [
             "Mustafar",
-            "Tatooine",
             "Geonosis",
-            "Kamino"
+            "Kashyyyk",
+            "Utapau"
           ]
         },
         {
@@ -52,8 +54,8 @@
           "choices": [
             "Beskar",
             "Durasteel",
-            "Kyber",
-            "Carbonite"
+            "Phrik",
+            "Cortosis"
           ]
         },
         {
@@ -81,8 +83,8 @@
           "talk": "Dragonborn and Goliath",
           "choices": [
             "Halfling",
+            "Owlbear",
             "Beholder",
-            "Gelatinous Cube",
             "Mimic"
           ],
           "choicePrompt": "Which of these is a playable race?"
@@ -94,9 +96,9 @@
           "talk": "Your favorite class",
           "choices": [
             "Paladin",
-            "Goblin",
-            "Longsword",
-            "Fireball"
+            "Dwarf",
+            "Acolyte",
+            "Familiar"
           ],
           "choicePrompt": "Which of these is a class?"
         },
@@ -107,9 +109,9 @@
           "talk": "A memorable roll",
           "choices": [
             "Critical hit",
-            "Saving throw",
             "Sneak attack",
-            "Initiative"
+            "Smite",
+            "Advantage"
           ]
         },
         {
@@ -132,8 +134,8 @@
           "choices": [
             "Evergoz",
             "Eberron",
-            "Faerûn",
-            "Exandria"
+            "Exandria",
+            "Eberwyn"
           ]
         }
       ]
@@ -149,9 +151,9 @@
           "talk": "Your favorite creature",
           "choices": [
             "Griffin",
-            "Platypus",
+            "Okapi",
             "Narwhal",
-            "Komodo dragon"
+            "Axolotl"
           ],
           "choicePrompt": "Which of these is a magical creature?"
         },
@@ -175,8 +177,8 @@
           "choices": [
             "Wingardium Leviosa",
             "Abracadabra",
-            "Hocus Pocus",
-            "Alakazam"
+            "Alakazam",
+            "Bibbidi-Bobbidi-Boo"
           ],
           "choicePrompt": "Which of these is a Harry Potter spell?"
         },
@@ -187,8 +189,8 @@
           "talk": "Your favorite creatures",
           "choices": [
             "Ents",
-            "Orcs",
             "Trolls",
+            "Huorns",
             "Wargs"
           ]
         },
@@ -217,9 +219,9 @@
           "talk": "Your favorite set",
           "choices": [
             "Technic",
-            "Hot Wheels",
-            "Barbie",
-            "Play-Doh"
+            "Meccano",
+            "Playmobil",
+            "K'NEX"
           ],
           "choicePrompt": "Which of these is a Lego theme?"
         },
@@ -255,8 +257,8 @@
           "choices": [
             "Zane",
             "Garmadon",
-            "Wu",
-            "Pythor"
+            "Pythor",
+            "Ronin"
           ],
           "choicePrompt": "Which of these is one of the Ninjago ninjas?"
         },
@@ -285,9 +287,9 @@
           "talk": "Your all-time favorite",
           "choices": [
             "Overwatch",
-            "Candy Crush",
-            "FIFA",
-            "Just Dance"
+            "Fortnite",
+            "Call of Duty",
+            "Halo"
           ],
           "choicePrompt": "Which of these is a game Mitch loves?"
         },
@@ -310,9 +312,9 @@
           "talk": "The story behind the tag",
           "choices": [
             "Sniper",
+            "Scout",
             "Slayer",
-            "Smuggler",
-            "Senator"
+            "Smuggler"
           ]
         },
         {
@@ -336,7 +338,7 @@
             "Mind flayer",
             "Beholder",
             "Aboleth",
-            "Intellect devourer"
+            "Githyanki"
           ]
         }
       ]
@@ -377,8 +379,8 @@
           "choices": [
             "The Secret Life of Walter Mitty",
             "Big Fish",
-            "Night at the Museum",
-            "Yes Man"
+            "Yes Man",
+            "Into the Wild"
           ]
         },
         {

@@ -7,6 +7,8 @@
 <script type="module">
 import { apply, newGame, publicView, validateBank, clampWager, submissionKey } from './js/game.js';
 import { firebaseSync } from './js/sync.js';
+import { applyOptions, blankDraft, fromBank, optionRequest, toBank } from './js/draft.js';
+import { roomArt } from './js/game.js';
 
 const results = [];
 const check = (label, ok) => results.push([ok, label]);
@@ -19,7 +21,7 @@ check('test file is valid', validateBank(test) === null);
 check('party board is 6 x 5', party.categories.length === 6 && party.categories.every((c) => c.clues.length === 5));
 const words = (b) => b.categories.flatMap((c) => c.clues.map((q) => q.clue));
 check('practice game shares no clues with the real one', !words(test).some((w) => words(party).includes(w)) && test.final.clue !== party.final.clue);
-check('a broken file is explained', /4 "choices"/.test(validateBank({ categories: [{ name: 'X', clues: [{ value: 1, clue: 'a', answer: 'b' }] }] })));
+check('a broken file is explained', /4 "choices"/.test(validateBank({ categories: [{ name: 'X', clues: [{ value: 1, clue: 'a', answer: 'b', choices: ['b', 'c', 'd'] }] }] })));
 
 const spots = new Set(Array.from({ length: 300 }, () => newGame(party, { mode: 'party', code: 'A' }).dd));
 check('Daily Double moves around the board', spots.size > 20);
@@ -101,6 +103,33 @@ go({ type: 'finish' });
 check('winner named', publicView(s).winners.join('') === 'c');
 check('state survives save and reload', JSON.stringify(publicView(JSON.parse(JSON.stringify(s)))) === JSON.stringify(publicView(s)));
 check('negative wager input is zero', clampWager(-50, 100) === 0 && clampWager('abc', 100) === 0 && clampWager(900, 800) === 800);
+
+// Family-made games.
+check('the builder keeps a finished game intact', JSON.stringify(toBank(fromBank(party)).bank.categories) === JSON.stringify(party.categories.map((c) => ({ name: c.name, art: c.art, clues: c.clues.map((q) => ({ value: q.value, clue: q.clue, answer: q.answer, talk: q.talk, ...(q.bonus ? { bonus: true } : {}), choices: q.choices, ...(q.choicePrompt ? { choicePrompt: q.choicePrompt } : {}) })) }))));
+check('an empty draft says what is missing', /at least one category/.test(toBank(blankDraft()).problem));
+const d = blankDraft();
+d.host = 'Grandma'; d.title = 'Nana Night'; d.color = '#5cc8ff';
+d.categories[0].name = 'Garden';
+d.categories[0].art = 'data:image/jpeg;base64,AAAA';
+Object.assign(d.categories[0].clues[1], { clue: 'Red salad fruit?', answer: 'Tomato' });
+d.final = { category: 'Trees', clue: 'Acorns come from?', answer: 'Oak', talk: '' };
+const made = toBank(d);
+check('a clue without options is allowed and keeps its value', made.problem === null && made.bank.categories[0].clues[0].value === 200 && !made.bank.categories[0].clues[0].choices);
+d.categories[0].clues[1].wrong = ['Leek', '', ''];
+check('half-written options are flagged', /three wrong options/.test(toBank(d).problem));
+d.categories[0].clues[1].wrong = ['', '', ''];
+let g = newGame(made.bank, { mode: 'mine', code: 'WXYZ' });
+for (const a of [{ type: 'players', players: { a: { name: 'Ann' } } }, { type: 'start' }, { type: 'open', c: 0, r: 0 }]) g = apply(g, a);
+if (g.phase === 'dd_wager') g = apply(g, { type: 'ddShow', wager: 1 });
+else g = apply(g, { type: 'openBuzzers' });
+check('no "Show choices" without options', apply(g, { type: 'showChoices' }) === g);
+const gv = publicView(g);
+check('game name, host and color reach the screens', gv.title === 'Nana Night' && gv.host === 'Grandma' && gv.color === '#5cc8ff');
+check('photos are sent once, not in every update', !JSON.stringify(gv).includes('base64') && gv.board[0].art === 'room:c0' && roomArt(made.bank).c0.startsWith('data:'));
+check('the AI request lists clues without options', /"id": "0-1"/.test(optionRequest(d)) && optionRequest(fromBank(party)) === null);
+const filled = applyOptions(d, 'Sure! [{"id":"0-1","correct":"Tomato","wrong":["Leek","Kale","Yam"],"prompt":""},{"id":"9-9","correct":"x","wrong":["a","b","c"]}]');
+check('the AI reply fills the options', filled === 1 && toBank(d).bank.categories[0].clues[0].choices.join() === 'Tomato,Leek,Kale,Yam');
+check('a junk reply fills nothing', applyOptions(d, 'no list here') === 0);
 
 // Firebase adapter against a stand-in with the same transaction behaviour.
 const data = new Map();

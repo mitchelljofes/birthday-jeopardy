@@ -107,7 +107,7 @@ input, select, textarea {
 }
 .grid h2::before, .grid .tile::before { left: 18%; }
 .grid h2::after, .grid .tile::after { right: 18%; }
-.grid h2 { font-size: min(3vh, 1.8vw); line-height: 1.05; margin-top: 1.1vh; padding: .5vh .4vw 1vh; grid-template-rows: minmax(0, 1fr) auto; }
+.grid h2 { font-size: min(3vh, 1.8vw); line-height: 1.05; margin-top: 1.1vh; padding: 1.2vh .4vw 1vh; grid-template-rows: minmax(0, 1fr) auto; }
 .grid h2 .art { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
 .grid .tile { font-size: min(7vh, 4.5vw); }
 .grid .tile.used { background: #2b3750; box-shadow: none; }
@@ -127,6 +127,11 @@ input, select, textarea {
 .bigbrick .where .art { height: 13vh; width: 13vh; object-fit: contain; }
 .gallery { display: flex; justify-content: center; gap: 2vw; }
 .gallery .art { height: 11vh; width: 11vh; object-fit: contain; }
+.art.emoji { display: grid; place-items: center; line-height: 1; }
+.grid h2 .emoji { font-size: 6vh; min-height: 0; overflow: hidden; }
+.where .emoji { font-size: 10vh; }
+.gallery .emoji { font-size: 8vh; }
+img.art { border-radius: 1vh; }
 .bigbrick .buzzer { background: var(--accent); color: #17130a; border-radius: 1.2vh; padding: .5vh 3vw; }
 .bigbrick .clue { font-size: min(6.5vh, 4.2vw); line-height: 1.2; max-width: 24em; }
 .bigbrick .sub { font-size: 3.6vh; }
@@ -172,3 +177,32 @@ input, select, textarea {
 .tv .bigbrick .clock { color: inherit; }
 
 @media (prefers-reduced-motion: reduce) { .btn:active, .stud:active:enabled { transform: none; } }
+
+/* ---------- Game builder ---------- */
+.build main { max-width: 42rem; margin: 0 auto; padding: 1rem; }
+.build main > * + *, .build form > * + *, .panel > * + *, .clue > * + *, .build fieldset > * + * { margin-top: .8rem; }
+.build label { display: flex; flex-direction: column; gap: .25rem; }
+.build label.check { flex-direction: row; align-items: center; gap: .5rem; }
+.build input:not([type=checkbox], [type=radio]), .build textarea, .build select { width: 100%; }
+.build input::placeholder, .build textarea::placeholder { color: #66728a; }
+.build .panel { background: var(--plate); border-radius: 10px; padding: 1rem; border-top: .5rem solid var(--brick, var(--accent)); }
+.build h2 { font-size: 1.35rem; }
+.build fieldset { border: 0; min-width: 0; }
+.build legend { font-weight: 700; margin-bottom: .5rem; }
+.build .clue { background: #0e1a30; border-radius: 8px; padding: .7rem .8rem; }
+.build .clue summary { cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.build .clue summary b { color: var(--accent); margin-right: .4rem; }
+.art-row { display: flex; gap: .7rem; align-items: end; flex-wrap: wrap; }
+.art-row label { flex: 1 1 9rem; min-width: 0; }
+.preview { width: 3.5rem; height: 3.5rem; display: grid; place-items: center; }
+.preview .art { width: 100%; height: 100%; object-fit: contain; font-size: 2.6rem; }
+.swatches { display: flex; flex-wrap: wrap; gap: .5rem; }
+.build .swatches label { flex-direction: row; align-items: center; gap: .4rem; background: var(--swatch); color: #17130a; border-radius: 6px; padding: .35rem .6rem; font-weight: 700; }
+.start { display: flex; flex-wrap: wrap; gap: .6rem; }
+.build a.btn { text-decoration: none; }
+.build label.btn:focus-within { outline: 3px solid var(--accent); }
+.build label.btn { position: relative; overflow: hidden; }
+.build input.offscreen { position: absolute; inset: 0 auto auto 0; opacity: 0; width: 1px; height: 1px; padding: 0; }
+#status { font-weight: 700; }
+#message:empty { display: none; }
+#message { color: var(--accent); }

@@ -22,13 +22,24 @@ export function validateBank(bank) {
       const where = `"${cat.name}" clue ${i + 1}`;
       if (!clue.clue || !clue.answer) return `${where} needs both "clue" and "answer".`;
       if (!(clue.value > 0)) return `${where} needs a "value" above 0.`;
-      if (!Array.isArray(clue.choices) || clue.choices.length !== 4) return `${where} needs exactly 4 "choices", correct one first.`;
+      const c = clue.choices;
+      if (c !== undefined && !(Array.isArray(c) && c.length === 4 && c.every(Boolean))) {
+        return `${where} needs exactly 4 "choices" (correct one first), or none at all.`;
+      }
     }
   }
   const f = bank.final;
   if (!f || !f.category || !f.clue || !f.answer) return 'The file needs a "final" with "category", "clue" and "answer".';
   return null;
 }
+
+// Uploaded photos are too big to resend with every update, so the host stores
+// them once per room and the public state only points at them.
+const artRef = (art, col) => (art?.startsWith('data:') ? `room:c${col}` : art);
+export const roomArt = (bank) => {
+  const photos = bank.categories.map((cat, c) => [`c${c}`, cat.art]).filter(([, art]) => art?.startsWith('data:'));
+  return photos.length ? Object.fromEntries(photos) : null;
+};
 
 export const wagerMax = (score) => Math.max(score || 0, 500);
 
@@ -139,7 +150,7 @@ const actions = {
     }
   },
   showChoices(s, _a, rand) {
-    if (s.phase !== 'buzzing') return false;
+    if (s.phase !== 'buzzing' || !currentClue(s).choices) return false;
     s.choiceOrder = shuffle([0, 1, 2, 3], rand);
     s.roundId = randomId(rand);
     s.outcome = [];
@@ -293,13 +304,15 @@ export function publicView(s, live = {}) {
     code: s.code,
     mode: s.mode,
     title: s.bank.title,
+    host: s.bank.host || 'the host',
+    color: s.bank.color,
     phase: s.phase,
     roundId: s.roundId,
     picker: s.picker,
     players: s.order.map((id) => ({ id, name: s.players[id].name, score: s.scores[id] || 0 })),
     board: s.bank.categories.map((cat, c) => ({
       name: cat.name,
-      art: cat.art,
+      art: artRef(cat.art, c),
       clues: cat.clues.map((clue, r) => ({ value: clue.value, used: !!s.used[`${c}-${r}`] })),
     })),
     submitted: Object.keys(live.submissions || {}).filter((id) => s.players[id]),
@@ -310,7 +323,7 @@ export function publicView(s, live = {}) {
     view.clue = {
       col: s.clue.c,
       category: s.bank.categories[s.clue.c].name,
-      art: s.bank.categories[s.clue.c].art,
+      art: artRef(s.bank.categories[s.clue.c].art, s.clue.c),
       value: clue.value,
       daily: `${s.clue.c}-${s.clue.r}` === s.dd,
     };
@@ -336,7 +349,8 @@ export function publicView(s, live = {}) {
 
   if (s.final) {
     const f = s.final;
-    const art = s.bank.categories.find((cat) => cat.name === s.bank.final.category)?.art;
+    const col = s.bank.categories.findIndex((cat) => cat.name === s.bank.final.category);
+    const art = artRef(s.bank.categories[col]?.art, col);
     view.final = { id: f.id, category: s.bank.final.category, art };
     if (s.phase !== 'final_wager') view.final.text = s.bank.final.clue;
     if (s.phase === 'final_answer') view.final.endsAt = f.endsAt;

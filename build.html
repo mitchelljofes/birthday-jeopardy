@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Make a game - Family Jeopardy</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lilita+One&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="build">
+  <main>
+    <h1>Make your own game</h1>
+    <p>Fill in what you like. It saves on this device as you type, and nothing is uploaded while you build.</p>
+    <p class="start">
+      <button type="button" class="btn small" id="example">Start from an example</button>
+      <label class="btn small">Open a game file<input type="file" id="open" accept=".json,application/json" class="offscreen"></label>
+      <button type="button" class="btn small" id="clear">Start over</button>
+    </p>
+    <form id="form" autocomplete="off"></form>
+
+    <section class="panel">
+      <h2>Let an AI write the multiple choice</h2>
+      <p>This covers every clue that has an answer but no options yet.</p>
+      <button type="button" class="btn" id="copy">Copy the request</button>
+      <textarea id="request" rows="5" readonly hidden aria-label="Request to copy"></textarea>
+      <label>Paste the reply here<textarea id="reply" rows="4"></textarea></label>
+      <button type="button" class="btn" id="fill">Fill in the options</button>
+    </section>
+
+    <footer>
+      <p id="status" role="status"></p>
+      <p id="message" role="alert"></p>
+      <p class="start">
+        <a class="btn primary" href="host.html">Go to the host screen</a>
+        <button type="button" class="btn" id="download">Download game file</button>
+      </p>
+    </footer>
+  </main>
+  <script type="module" src="js/build.js"></script>
+</body>
+</html>

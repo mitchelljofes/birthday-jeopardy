@@ -1,6 +1,6 @@
 // Phone buzzer page. Reads the public state, writes only this player's input.
 import { connect } from './sync.js';
-import { $, esc, money, paint, parseState, practiceNotice, problem, roomFromURL, signed } from './common.js';
+import { $, esc, money, paint, parseState, practiceNotice, problem, roomFromURL, signed, theme } from './common.js';
 import { randomId, wagerMax } from './game.js';
 
 const top = $('#who');
@@ -25,6 +25,7 @@ const remembered = () => { try { return localStorage.getItem('bj-name') || ''; }
 
 function joinScreen(message = '') {
   view = null;
+  theme();
   me = null;
   top.innerHTML = '';
   note.textContent = message;
@@ -92,10 +93,10 @@ function screen() {
       return message('You\'re in', 'Watch the TV. The game starts soon.');
     case 'board':
       return view.picker === me.id
-        ? message('Your pick', 'Tell Mitch a category and a point value.')
+        ? message('Your pick', `Tell ${esc(view.host)} a category and a point value.`)
         : message(`${name(view.picker)} is picking`);
     case 'clue':
-      return buzzer('Wait for Mitch to open the buzzers', false);
+      return buzzer(`Wait for ${esc(view.host)} to open the buzzers`, false);
     case 'buzzing':
       if (view.locked.includes(me.id)) return buzzer('You\'re out on this clue', false);
       if (view.buzzedBy === me.id) return message('You buzzed first', 'Say your answer out loud.');
@@ -133,12 +134,14 @@ function screen() {
 }
 
 function render() {
+  theme(view.color);
+  document.title = `Buzzer - ${view.title}`;
   const self = mine();
   if (self) joinedSeen = true;
   else if (joinedSeen) return leave('The host removed you from the game.');
   top.innerHTML = `<span>${esc(me.name)}</span><span>${money(self?.score ?? 0)}</span>`;
   // Right after joining, the host has not listed this phone yet.
-  if (!self && view.phase !== 'lobby') { paint(stage, message('Joining…', 'Ask Mitch to check the host screen is open.')); return; }
+  if (!self && view.phase !== 'lobby') { paint(stage, message('Joining…', `Ask ${esc(view.host)} to check the host screen is open.`)); return; }
   // Keep the answer box as it is while the player types.
   if (view.phase === 'final_answer' && $('#final')?.dataset.key === `fa-${view.final.id}`) return tick();
   paint(stage, screen());
