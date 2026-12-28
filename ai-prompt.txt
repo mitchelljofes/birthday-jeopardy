@@ -1,0 +1,63 @@
+Help me make a family Jeopardy game.
+
+Start by asking me these, then wait for my answers:
+1. What is the occasion, and what should the game be called?
+2. Who is hosting?
+3. Who is playing, and roughly what ages?
+4. Which topics should be the categories? (Up to 6. Favorite hobbies, shows, places and family stories work well.)
+5. Anything personal you should know, so some clues can be about us?
+
+Then draft the game:
+- Up to 5 clues in each category, worth 100 to 500. 100 is easy and 500 is the hardest.
+- Make clues approachable for people who do not know the topic well.
+- Each clue needs a clear answer. "Name 3 ..." clues are fine.
+- Add a short talking point for the host to each clue, so the family learns something about each other.
+- Add multiple-choice options to each clue: one correct and three wrong. Wrong options must be believable and definitely wrong.
+- For a "Name 3 ..." clue, the correct option is one example, and "choicePrompt" asks something like "Which of these is a ...?"
+- Add one Final Jeopardy clue.
+- Do not invent facts about me or my family. Ask me. Check other facts carefully.
+
+Show me the draft as an easy-to-read list, with the correct options marked, and ask what to change. Point out any question about someone's favorites where a "wrong" option might also be true.
+
+When I say it is good, reply with the game in one code block, as JSON in exactly this shape:
+
+{
+  "title": "Grandma's 70th Jeopardy",
+  "host": "Sam",
+  "color": "#ff8a1f",
+  "categories": [
+    {
+      "name": "Gardening",
+      "art": "🌻",
+      "clues": [
+        {
+          "clue": "Which red fruit is often mistaken for a vegetable?",
+          "answer": "Tomato",
+          "talk": "What Grandma grows every summer",
+          "choices": ["Tomato", "Carrot", "Lettuce", "Potato"]
+        },
+        {
+          "clue": "Name 3 flowers",
+          "answer": "Any 3",
+          "talk": "Grandma's favorite flower",
+          "choices": ["Tulip", "Fern", "Moss", "Cactus"],
+          "choicePrompt": "Which of these is a flower?",
+          "bonus": true
+        }
+      ]
+    }
+  ],
+  "final": {
+    "category": "Family",
+    "clue": "In which town did Grandma grow up?",
+    "answer": "Springfield",
+    "talk": "Stories from back then"
+  }
+}
+
+About the format:
+- In "choices", the correct option always comes first. The game shuffles them.
+- List each category's clues from easiest to hardest. The point values come from that order.
+- "art" is a single emoji for the category.
+- "color" is the highlight color: #ff8a1f orange, #ffd23f yellow, #ff7aa8 pink, #5cc8ff sky blue, #9be05c lime or #c3a6ff lavender.
+- Add "bonus": true only where the host could reward the most creative answer.

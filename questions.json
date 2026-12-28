@@ -283,13 +283,13 @@
         {
           "value": 100,
           "clue": "Name 3 games Mitch loves",
-          "answer": "Baldur's Gate 3, Battlefront, Overwatch, Apex, Bounty Hunter or Minecraft",
+          "answer": "Baldur's Gate 3, Battlefront, Overwatch, Apex, Bounty Hunter, Halo or Minecraft",
           "talk": "Your all-time favorite",
           "choices": [
             "Overwatch",
             "Fortnite",
             "Call of Duty",
-            "Halo"
+            "Valorant"
           ],
           "choicePrompt": "Which of these is a game Mitch loves?"
         },

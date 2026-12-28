@@ -38,6 +38,19 @@ export function fromBank(bank) {
   };
 }
 
+/** Reads a whole game out of an AI's reply. Returns a draft, or null. */
+export function readGame(reply) {
+  try {
+    const bank = JSON.parse(reply.slice(reply.indexOf('{'), reply.lastIndexOf('}') + 1));
+    if (!bank.categories.length) return null;
+    const draft = fromBank(bank);
+    if (!/^#[0-9a-f]{6}$/i.test(draft.color)) draft.color = blankDraft().color;
+    return draft;
+  } catch {
+    return null;
+  }
+}
+
 /** Returns { bank, problem }. Empty rows and empty categories are left out. */
 export function toBank(draft) {
   const problems = [];

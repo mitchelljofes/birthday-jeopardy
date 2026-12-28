@@ -17,6 +17,12 @@ cannot join.
 
 No code, GitHub account or setup needed, once step 1 below has been done.
 
+**Easiest way:** open the game builder, choose **Copy the prompt**, and paste it
+into Claude or another AI chat. It drafts the game with you; paste the finished
+game back into the builder. The prompt is also in [`ai-prompt.txt`](ai-prompt.txt).
+
+Or fill it in yourself:
+
 1. Open the **game builder**. Add a game name, host name, color, up to six
    categories with up to five clues each, and a Final Jeopardy clue.
 2. Multiple choice is optional. **Let an AI write the multiple choice** copies a

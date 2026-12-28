@@ -1,4 +1,4 @@
-import { DRAFT_KEY, MAX_CATEGORIES, applyOptions, blankCategory, blankDraft, fromBank, optionRequest, toBank } from './draft.js';
+import { DRAFT_KEY, MAX_CATEGORIES, applyOptions, blankCategory, blankDraft, fromBank, optionRequest, readGame, toBank } from './draft.js';
 import { $, banner, esc, picture, theme } from './common.js';
 
 const COLORS = [['#ff8a1f', 'Orange'], ['#ffd23f', 'Yellow'], ['#ff7aa8', 'Pink'], ['#5cc8ff', 'Sky blue'], ['#9be05c', 'Lime'], ['#c3a6ff', 'Lavender']];
@@ -228,6 +228,31 @@ $('#clear').addEventListener('click', (event) => {
   armed = false;
   event.target.textContent = 'Start over';
   replaceDraft(blankDraft(), 'Started a new, empty game.');
+});
+
+// Fetched ahead of time: browsers only allow copying straight from a tap.
+const prompt = fetch('ai-prompt.txt').then((r) => (r.ok ? r.text() : '')).catch(() => '');
+let promptText = '';
+prompt.then((value) => { promptText = value; });
+const promptNote = (message) => { $('#promptnote').textContent = message; };
+
+$('#copyprompt').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(promptText || await prompt);
+    promptNote('Copied. Paste it into your AI chat.');
+  } catch {
+    promptNote('Could not copy. Open "Read the prompt" and copy it from there.');
+  }
+});
+
+$('#loadgame').addEventListener('click', () => {
+  const next = readGame($('#gamereply').value);
+  if (!next) return promptNote('No game found. Copy the whole code block from your AI, from the first { to the last }.');
+  if (toBank(draft).bank.categories.length && !confirm('Replace your current game with this one?')) return;
+  replaceDraft(next, '');
+  $('#gamereply').value = '';
+  const { problem } = toBank(next);
+  promptNote(problem ? `Loaded. Still to do: ${problem}` : 'Loaded. Check it below, then go to the host screen.');
 });
 
 $('#copy').addEventListener('click', async () => {

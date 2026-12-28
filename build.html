@@ -17,6 +17,18 @@
       <label class="btn small">Open a game file<input type="file" id="open" accept=".json,application/json" class="offscreen"></label>
       <button type="button" class="btn small" id="clear">Start over</button>
     </p>
+    <section class="panel" id="assistant">
+      <h2>Build it with your AI</h2>
+      <p>Copy the prompt into Claude or another AI chat. It asks about your family, drafts the game with you, then gives you the finished game to paste back here.</p>
+      <p class="start">
+        <button type="button" class="btn primary" id="copyprompt">Copy the prompt</button>
+        <a href="ai-prompt.txt" target="_blank">Read the prompt</a>
+      </p>
+      <label>Paste the finished game here<textarea id="gamereply" rows="4"></textarea></label>
+      <button type="button" class="btn" id="loadgame">Load this game</button>
+      <p id="promptnote" role="status"></p>
+    </section>
+
     <form id="form" autocomplete="off"></form>
 
     <section class="panel">
