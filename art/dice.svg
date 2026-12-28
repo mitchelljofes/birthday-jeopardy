@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+<g stroke="#17213a" stroke-width="5" stroke-linejoin="round">
+<path d="M100 8L180 54V146L100 192L20 146V54z" fill="#e9eefb"/>
+<path d="M100 8L58 74H142z" fill="#fff"/><path d="M58 74L100 146L142 74z" fill="#ff8a1f"/>
+<path d="M100 8L20 54L58 74zM100 8L180 54L142 74z" fill="#c9d4ef"/>
+<path d="M20 54L58 74L20 146zM180 54L142 74L180 146z" fill="#aab9de"/>
+<path d="M20 146L58 74L100 146zM180 146L142 74L100 146z" fill="#d6def3"/>
+<path d="M20 146L100 146L100 192zM180 146L100 146L100 192z" fill="#9aabd4"/></g>
+<text x="100" y="112" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="34" font-weight="900" fill="#17213a">20</text>
+</svg>

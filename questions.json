@@ -1,0 +1,417 @@
+{
+  "title": "Mitch's Birthday Jeopardy",
+  "bonusPoints": 50,
+  "categories": [
+    {
+      "name": "Star Wars",
+      "art": "art/space.svg",
+      "clues": [
+        {
+          "value": 100,
+          "clue": "Name 3 Star Wars characters (bonus for the most creative pick)",
+          "answer": "Any 3",
+          "talk": "Grievous, the Fetts, Bossk and Embo",
+          "choices": [
+            "Ahsoka Tano",
+            "Captain Kirk",
+            "Frodo Baggins",
+            "Buzz Lightyear"
+          ],
+          "choicePrompt": "Which of these is a Star Wars character?",
+          "bonus": true
+        },
+        {
+          "value": 200,
+          "clue": "What species is Jar Jar Binks?",
+          "answer": "Gungan",
+          "talk": "The Gungan Sniper gamer tag",
+          "choices": [
+            "Gungan",
+            "Ewok",
+            "Rodian",
+            "Twi'lek"
+          ]
+        },
+        {
+          "value": 300,
+          "clue": "Where do Anakin and Obi-Wan duel in Revenge of the Sith?",
+          "answer": "Mustafar",
+          "talk": "Your favorite film",
+          "choices": [
+            "Mustafar",
+            "Tatooine",
+            "Geonosis",
+            "Kamino"
+          ]
+        },
+        {
+          "value": 400,
+          "clue": "What metal is prized for Mandalorian armor?",
+          "answer": "Beskar",
+          "talk": "Mandalorians",
+          "choices": [
+            "Beskar",
+            "Durasteel",
+            "Kyber",
+            "Carbonite"
+          ]
+        },
+        {
+          "value": 500,
+          "clue": "Name the Trandoshan bounty hunter who answers Vader's call in The Empire Strikes Back",
+          "answer": "Bossk",
+          "talk": "Your favorite bounty hunters",
+          "choices": [
+            "Bossk",
+            "Dengar",
+            "Greedo",
+            "Zuckuss"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Dungeons & Dragons",
+      "art": "art/dice.svg",
+      "clues": [
+        {
+          "value": 100,
+          "clue": "Name 3 playable races",
+          "answer": "Any 3, such as elf, dwarf, gnome",
+          "talk": "Dragonborn and Goliath",
+          "choices": [
+            "Halfling",
+            "Beholder",
+            "Gelatinous Cube",
+            "Mimic"
+          ],
+          "choicePrompt": "Which of these is a playable race?"
+        },
+        {
+          "value": 200,
+          "clue": "Name 3 classes",
+          "answer": "Any 3, such as wizard, rogue, bard",
+          "talk": "Your favorite class",
+          "choices": [
+            "Paladin",
+            "Goblin",
+            "Longsword",
+            "Fireball"
+          ],
+          "choicePrompt": "Which of these is a class?"
+        },
+        {
+          "value": 300,
+          "clue": "What is it called when you roll a 20 on an attack?",
+          "answer": "A natural 20, or critical hit",
+          "talk": "A memorable roll",
+          "choices": [
+            "Critical hit",
+            "Saving throw",
+            "Sneak attack",
+            "Initiative"
+          ]
+        },
+        {
+          "value": 400,
+          "clue": "Which race has a breath weapon like its draconic ancestors?",
+          "answer": "Dragonborn",
+          "talk": "Why they're a favorite",
+          "choices": [
+            "Dragonborn",
+            "Tiefling",
+            "Goliath",
+            "Half-orc"
+          ]
+        },
+        {
+          "value": 500,
+          "clue": "What is the name of Mitch's homebrew world?",
+          "answer": "Evergoz",
+          "talk": "Its places and stories",
+          "choices": [
+            "Evergoz",
+            "Eberron",
+            "Faerûn",
+            "Exandria"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Fantasy",
+      "art": "art/fantasy.svg",
+      "clues": [
+        {
+          "value": 100,
+          "clue": "Name 3 magical creatures",
+          "answer": "Any 3, such as dragon, unicorn, phoenix",
+          "talk": "Your favorite creature",
+          "choices": [
+            "Griffin",
+            "Platypus",
+            "Narwhal",
+            "Komodo dragon"
+          ],
+          "choicePrompt": "Which of these is a magical creature?"
+        },
+        {
+          "value": 200,
+          "clue": "What magical land do children reach through a wardrobe?",
+          "answer": "Narnia",
+          "talk": "Stories you grew up with",
+          "choices": [
+            "Narnia",
+            "Neverland",
+            "Oz",
+            "Wonderland"
+          ]
+        },
+        {
+          "value": 300,
+          "clue": "Name 3 Harry Potter spells",
+          "answer": "Such as Lumos, Accio, Expelliarmus",
+          "talk": "The spell you'd want",
+          "choices": [
+            "Wingardium Leviosa",
+            "Abracadabra",
+            "Hocus Pocus",
+            "Alakazam"
+          ],
+          "choicePrompt": "Which of these is a Harry Potter spell?"
+        },
+        {
+          "value": 400,
+          "clue": "What are the walking, talking tree giants in The Lord of the Rings called?",
+          "answer": "Ents",
+          "talk": "Your favorite creatures",
+          "choices": [
+            "Ents",
+            "Orcs",
+            "Trolls",
+            "Wargs"
+          ]
+        },
+        {
+          "value": 500,
+          "clue": "What is the name of Gandalf's sword?",
+          "answer": "Glamdring",
+          "talk": "Your favorite fantasy story",
+          "choices": [
+            "Glamdring",
+            "Sting",
+            "Andúril",
+            "Orcrist"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Lego",
+      "art": "art/bricks.svg",
+      "clues": [
+        {
+          "value": 100,
+          "clue": "Name 3 Lego themes",
+          "answer": "Any 3, such as Star Wars, City, Ninjago",
+          "talk": "Your favorite set",
+          "choices": [
+            "Technic",
+            "Hot Wheels",
+            "Barbie",
+            "Play-Doh"
+          ],
+          "choicePrompt": "Which of these is a Lego theme?"
+        },
+        {
+          "value": 200,
+          "clue": "How many studs are on top of a classic 2x4 brick?",
+          "answer": "Eight",
+          "talk": "Building your own designs",
+          "choices": [
+            "Eight",
+            "Six",
+            "Ten",
+            "Twelve"
+          ]
+        },
+        {
+          "value": 300,
+          "clue": "In which country did Lego begin?",
+          "answer": "Denmark",
+          "talk": "Your earliest Lego memory",
+          "choices": [
+            "Denmark",
+            "Sweden",
+            "Germany",
+            "Netherlands"
+          ]
+        },
+        {
+          "value": 400,
+          "clue": "Name 3 of the Ninjago ninjas",
+          "answer": "Any 3 of Kai, Jay, Cole, Zane, Lloyd, Nya",
+          "talk": "Ninjago sets",
+          "choices": [
+            "Zane",
+            "Garmadon",
+            "Wu",
+            "Pythor"
+          ],
+          "choicePrompt": "Which of these is one of the Ninjago ninjas?"
+        },
+        {
+          "value": 500,
+          "clue": "What do the Danish words “leg godt” mean?",
+          "answer": "Play well",
+          "talk": "Why you still build",
+          "choices": [
+            "Play well",
+            "Build big",
+            "Good brick",
+            "Snap together"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Video Games",
+      "art": "art/controller.svg",
+      "clues": [
+        {
+          "value": 100,
+          "clue": "Name 3 games Mitch loves",
+          "answer": "Baldur's Gate 3, Battlefront, Overwatch, Apex, Bounty Hunter or Minecraft",
+          "talk": "Your all-time favorite",
+          "choices": [
+            "Overwatch",
+            "Candy Crush",
+            "FIFA",
+            "Just Dance"
+          ],
+          "choicePrompt": "Which of these is a game Mitch loves?"
+        },
+        {
+          "value": 200,
+          "clue": "In Minecraft, what green creature hisses and then explodes?",
+          "answer": "A Creeper",
+          "talk": "Something you've built",
+          "choices": [
+            "Creeper",
+            "Zombie",
+            "Enderman",
+            "Slime"
+          ]
+        },
+        {
+          "value": 300,
+          "clue": "One of Mitch's gamer tags is Gungan ___",
+          "answer": "Sniper",
+          "talk": "The story behind the tag",
+          "choices": [
+            "Sniper",
+            "Slayer",
+            "Smuggler",
+            "Senator"
+          ]
+        },
+        {
+          "value": 400,
+          "clue": "Who do you play as in Star Wars Bounty Hunter?",
+          "answer": "Jango Fett",
+          "talk": "Why you love it",
+          "choices": [
+            "Jango Fett",
+            "Boba Fett",
+            "Cad Bane",
+            "Din Djarin"
+          ]
+        },
+        {
+          "value": 500,
+          "clue": "In Baldur's Gate 3, what creature's tadpole gets put in your head?",
+          "answer": "A mind flayer (illithid)",
+          "talk": "Your character and party",
+          "choices": [
+            "Mind flayer",
+            "Beholder",
+            "Aboleth",
+            "Intellect devourer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Movies",
+      "art": "art/clapper.svg",
+      "clues": [
+        {
+          "value": 100,
+          "clue": "Guess the movie: a cowboy gets jealous when a space ranger becomes the new favorite",
+          "answer": "Toy Story",
+          "talk": "Your favorite toy or character",
+          "choices": [
+            "Toy Story",
+            "Lightyear",
+            "The Lego Movie",
+            "Small Soldiers"
+          ]
+        },
+        {
+          "value": 200,
+          "clue": "Guess the movie: giant robots, each run by linked pilots, fight sea monsters",
+          "answer": "Pacific Rim",
+          "talk": "Your favorite robot",
+          "choices": [
+            "Pacific Rim",
+            "Transformers",
+            "Godzilla",
+            "Real Steel"
+          ]
+        },
+        {
+          "value": 300,
+          "clue": "Guess the movie: a daydreaming magazine employee chases a missing photo negative",
+          "answer": "The Secret Life of Walter Mitty",
+          "talk": "Why it's your favorite",
+          "choices": [
+            "The Secret Life of Walter Mitty",
+            "Big Fish",
+            "Night at the Museum",
+            "Yes Man"
+          ]
+        },
+        {
+          "value": 400,
+          "clue": "Guess the movie: a former UN investigator races the globe to stop a zombie outbreak",
+          "answer": "World War Z",
+          "talk": "What hooks you about it",
+          "choices": [
+            "World War Z",
+            "I Am Legend",
+            "28 Days Later",
+            "Contagion"
+          ]
+        },
+        {
+          "value": 500,
+          "clue": "Guess the movie: a villager searches for a seventh hero, the Toa of Light",
+          "answer": "Bionicle: Mask of Light",
+          "talk": "Your Bionicle memories",
+          "choices": [
+            "Bionicle: Mask of Light",
+            "Bionicle 2: Legends of Metru Nui",
+            "Bionicle 3: Web of Shadows",
+            "Bionicle: The Legend Reborn"
+          ]
+        }
+      ]
+    }
+  ],
+  "final": {
+    "category": "Fantasy",
+    "clue": "In The Lord of the Rings, where must the One Ring be destroyed?",
+    "answer": "Mount Doom",
+    "talk": ""
+  }
+}

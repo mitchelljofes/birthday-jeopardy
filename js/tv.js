@@ -1,0 +1,146 @@
+// Main screen. It only ever reads the public state the host publishes.
+import { connect } from './sync.js';
+import { $, esc, money, paint, parseState, practiceNotice, problem, roomFromURL, signed } from './common.js';
+
+const stage = $('#stage');
+const scores = $('#scores');
+const code = roomFromURL();
+let sync;
+let view = null;
+
+const name = (id) => esc(view.players.find((p) => p.id === id)?.name ?? '');
+
+function brick(col, body) {
+  return `<div class="bigbrick c${col % 6}">${body}</div>`;
+}
+
+// A category's picture: any image path in the question file, or nothing.
+const picture = (src) => (src ? `<img class="art" src="${esc(src)}" alt="">` : '');
+
+function board() {
+  const columns = view.board.map((cat, c) => `<div class="column c${c % 6}">
+    <h2>${picture(cat.art)}<span>${esc(cat.name)}</span></h2>
+    ${cat.clues.map((clue) => `<div class="tile ${clue.used ? 'used' : ''}">${clue.used ? '' : clue.value}</div>`).join('')}
+  </div>`).join('');
+  const turn = view.picker ? `<p class="turn">${name(view.picker)} picks</p>` : '';
+  return `<div class="grid" style="--cols:${view.board.length};--rows:${Math.max(...view.board.map((c) => c.clues.length))}">${columns}</div>${turn}`;
+}
+
+function clueScreen() {
+  const clue = view.clue;
+  const head = `<p class="where">${picture(clue.art)}<span>${esc(clue.category)} for ${clue.value}</span></p>`;
+  if (view.phase === 'dd_wager') {
+    return brick(clue.col, `${head}<p class="shout">Daily Double!</p><p class="sub">${name(view.picker)} is making a wager</p>`);
+  }
+  let below = '';
+  if (view.phase === 'buzzing') {
+    below = view.buzzedBy
+      ? `<p class="shout buzzer">${name(view.buzzedBy)}</p>`
+      : '<p class="sub">Buzz in now</p>';
+  }
+  if (view.phase === 'dd_clue') below = `<p class="sub">${name(view.picker)} wagered ${view.wager}</p>`;
+  if (clue.choices) {
+    below = `${clue.choicePrompt ? `<p class="sub">${esc(clue.choicePrompt)}</p>` : ''}
+      <ol class="options">${clue.choices.map((text, i) => `<li class="${clue.correct === i ? 'correct' : ''}">${esc(text)}</li>`).join('')}</ol>`;
+    if (view.phase === 'choices') below += `<p class="sub">Pick on your phone: ${view.submitted.length} of ${view.players.length}</p>`;
+  }
+  if (view.phase === 'reveal') {
+    const results = view.outcome.map((o) => `${name(o.id)} ${signed(o.delta)}`).join(', ');
+    below += `<p class="solution">${esc(clue.answer)}</p>${results ? `<p class="sub">${results}</p>` : ''}`;
+  }
+  return brick(clue.col, `${head}<p class="clue">${esc(clue.text)}</p>${below}`);
+}
+
+function finalScreen() {
+  const f = view.final;
+  const head = `<p class="where">${picture(f.art)}<span>Final Jeopardy: ${esc(f.category)}</span></p>`;
+  if (view.phase === 'final_wager') {
+    return brick(5, `${head}<p class="shout">Make your wager</p><p class="sub">${view.submitted.length} of ${view.players.length} are in</p>`);
+  }
+  let below = '';
+  if (view.phase === 'final_answer') below = `<p class="shout clock" data-ends="${f.endsAt}"></p>`;
+  if (view.phase === 'final_reveal') {
+    const e = f.entry;
+    below = !e ? '<p class="sub">Answers are in</p>' : `<div class="entry ${e.right === true ? 'right' : e.right === false ? 'wrong' : ''}">
+      <p>${name(e.id)}</p><p class="shout">${esc(e.answer || 'No answer')}</p>
+      <p>${e.right === undefined ? `Wagered ${e.wager}` : signed(e.right ? e.wager : -e.wager)}</p></div>`;
+  }
+  if (view.phase === 'final_correct') below = `<p class="solution">${esc(f.answer)}</p>`;
+  return brick(5, `${head}<p class="clue">${esc(f.text)}</p>${below}`);
+}
+
+function screen() {
+  switch (view.phase) {
+    case 'lobby':
+      return brick(4, `<p class="where">${esc(view.title)}</p>
+        <div class="gallery">${view.board.map((cat) => picture(cat.art)).join('')}</div>
+        <p class="sub">On your phone, go to <b>${esc(new URL('./', location.href).href.replace(/^https?:\/\//, ''))}</b></p>
+        <p class="roomcode">${view.code}</p>
+        <p class="sub">${view.players.length ? view.players.map((p) => esc(p.name)).join(', ') : 'Waiting for players'}</p>`);
+    case 'board':
+      return board();
+    case 'done': {
+      const winners = view.winners.map(name).join(' and ');
+      return brick(4, `<p class="where">${view.winners.length > 1 ? 'It\'s a tie' : 'The winner is'}</p>
+        <p class="shout buzzer">${winners}</p><p class="solution">${esc(view.final?.answer ?? '')}</p>`);
+    }
+    default:
+      return view.phase.startsWith('final') ? finalScreen() : clueScreen();
+  }
+}
+
+function scoreStrip() {
+  return view.players.map((p) => {
+    const flags = [
+      p.id === view.buzzedBy ? 'buzzed' : '',
+      p.id === view.picker && view.phase !== 'done' ? 'picking' : '',
+      view.winners?.includes(p.id) ? 'buzzed' : '',
+    ].join(' ');
+    return `<li class="${flags}"><span class="name">${esc(p.name)}</span><span class="score">${money(p.score)}</span></li>`;
+  }).join('');
+}
+
+function render() {
+  if (!view) return;
+  $('#room').textContent = view.code;
+  $('h1').textContent = view.title;
+  paint(stage, screen());
+  paint(scores, scoreStrip());
+  tick();
+}
+
+function tick() {
+  const clock = $('.clock');
+  if (!clock) return;
+  const left = Math.max(0, Math.ceil((clock.dataset.ends - sync.now()) / 1000));
+  clock.textContent = left || "Time's up";
+}
+
+function askForCode(message) {
+  paint(stage, `<form class="bigbrick c4" id="codeform">
+    <p class="where">${esc(message)}</p>
+    <input name="room" maxlength="4" autocomplete="off" autocapitalize="characters" aria-label="Room code" required>
+    <button class="btn primary">Show the game</button></form>`);
+}
+
+stage.addEventListener('submit', (event) => {
+  event.preventDefault();
+  location.search = `?room=${encodeURIComponent(event.target.room.value.trim().toUpperCase())}`;
+});
+
+try {
+  sync = await connect(problem);
+  if (sync.practice) practiceNotice();
+  if (!code) {
+    askForCode('Enter the room code from the host screen');
+  } else {
+    sync.on(`rooms/${code}/state`, (text) => {
+      view = parseState(text);
+      if (view) render();
+      else askForCode(`No game found for ${code}. Check the code.`);
+    });
+    setInterval(tick, 250);
+  }
+} catch (error) {
+  problem(error);
+}

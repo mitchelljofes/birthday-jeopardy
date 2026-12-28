@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Game checks</title></head>
+<body>
+<h1 id="summary">Running...</h1>
+<pre id="log"></pre>
+<script type="module">
+import { apply, newGame, publicView, validateBank, clampWager, submissionKey } from './js/game.js';
+import { firebaseSync } from './js/sync.js';
+
+const results = [];
+const check = (label, ok) => results.push([ok, label]);
+const load = async (f) => (await fetch(f, { cache: 'no-store' })).json();
+const party = await load('questions.json');
+const test = await load('test-questions.json');
+
+check('party file is valid', validateBank(party) === null);
+check('test file is valid', validateBank(test) === null);
+check('party board is 6 x 5', party.categories.length === 6 && party.categories.every((c) => c.clues.length === 5));
+const words = (b) => b.categories.flatMap((c) => c.clues.map((q) => q.clue));
+check('practice game shares no clues with the real one', !words(test).some((w) => words(party).includes(w)) && test.final.clue !== party.final.clue);
+check('a broken file is explained', /4 "choices"/.test(validateBank({ categories: [{ name: 'X', clues: [{ value: 1, clue: 'a', answer: 'b' }] }] })));
+
+const spots = new Set(Array.from({ length: 300 }, () => newGame(party, { mode: 'party', code: 'A' }).dd));
+check('Daily Double moves around the board', spots.size > 20);
+
+let s = newGame(test, { mode: 'test', code: 'ABCD' });
+const go = (action) => { s = apply(s, action); return s; };
+go({ type: 'players', players: { a: { name: 'Ann', joinedAt: 1 }, b: { name: 'Ben', joinedAt: 2 }, c: { name: 'Cat', joinedAt: 3 } } });
+s.dd = '1-2';
+go({ type: 'start' });
+go({ type: 'setPicker', id: 'a' });
+const secrets = () => {
+  const text = JSON.stringify(publicView(s));
+  return test.categories.flatMap((c) => c.clues).some((q) => text.includes(q.talk)) || text.includes('"dd"');
+};
+check('board view has no clue text, talk points or Daily Double', !secrets() && !JSON.stringify(publicView(s)).includes('hexagon'));
+
+go({ type: 'open', c: 0, r: 1 });
+check('answer hidden while the clue is open', !JSON.stringify(publicView(s)).includes('Six'));
+go({ type: 'openBuzzers' });
+go({ type: 'judge', id: 'a', right: false });
+check('wrong answer subtracts', s.scores.a === -200 && s.phase === 'buzzing');
+check('wrong player is locked out', publicView(s, { buzz: { pid: 'a' } }).buzzedBy === undefined);
+go({ type: 'judge', id: 'b', right: true });
+check('right answer adds and picks next', s.scores.b === 200 && s.picker === 'b' && s.phase === 'reveal');
+const before = s;
+go({ type: 'judge', id: 'b', right: true });
+check('double tap does nothing', s === before);
+go({ type: 'undo' });
+check('undo takes back the last judgement', s.scores.b === 0 && s.phase === 'buzzing');
+go({ type: 'judge', id: 'b', right: true });
+go({ type: 'board' });
+const used = s;
+go({ type: 'open', c: 0, r: 1 });
+check('used clue cannot reopen', s === used && publicView(s).board[0].clues[1].used);
+
+go({ type: 'open', c: 0, r: 0 });
+go({ type: 'openBuzzers' });
+go({ type: 'showChoices' });
+const shown = publicView(s);
+check('choices shown without marking the right one', shown.clue.choices.length === 4 && shown.clue.correct === undefined && shown.clue.answer === undefined);
+const right = s.choiceOrder.indexOf(0);
+go({ type: 'scoreChoices', picks: { a: right, b: (right + 1) % 4 } });
+check('choice scoring: half for right, nothing lost for wrong', s.scores.a === -150 && s.scores.b === 200 && s.scores.c === 0);
+go({ type: 'bonus', id: 'c' });
+go({ type: 'bonus', id: 'c' });
+check('creative bonus is +50, once', s.scores.c === 50);
+go({ type: 'board' });
+
+go({ type: 'setPicker', id: 'c' });
+go({ type: 'open', c: 1, r: 2 });
+check('Daily Double opens a wager with the clue hidden', s.phase === 'dd_wager' && publicView(s).clue.text === undefined && publicView(s).wagerMax === 500);
+go({ type: 'ddShow', wager: 9999 });
+check('wager capped at 500 for a low score', s.wager === 500);
+const onDD = s;
+go({ type: 'judge', id: 'a', right: true });
+go({ type: 'openBuzzers' });
+check('only the picker can answer a Daily Double', s === onDD);
+go({ type: 'judge', id: 'c', right: true });
+check('right Daily Double adds the wager', s.scores.c === 550);
+go({ type: 'board' });
+
+go({ type: 'startFinal' });
+check('final shows category only', publicView(s).final.category === 'Animals' && publicView(s).final.text === undefined);
+const hidden = JSON.stringify(publicView(s, { submissions: { a: 111, b: 137, c: 222 } }));
+check('wagers stay hidden', !/111|137|222/.test(hidden) && submissionKey(s).startsWith('fw-'));
+go({ type: 'finalClue', wagers: { a: 9999, b: 137, c: -5 }, now: 1000 });
+check('final wagers clamped', s.final.wagers.a === 500 && s.final.wagers.b === 137 && s.final.wagers.c === 0 && s.final.endsAt === 31000);
+go({ type: 'lockAnswers', answers: { a: 'whale', b: 'blue whale' } });
+check('lowest score is revealed first', s.final.order.join('') === 'abc');
+check('nothing revealed before the host shows it', publicView(s).final.entry === undefined && !JSON.stringify(publicView(s)).includes('whale"'));
+for (const ok of [true, false, true]) {
+  go({ type: 'showEntry' });
+  go({ type: 'judgeFinal', right: ok });
+  go({ type: 'nextEntry' });
+}
+check('final wagers applied', s.scores.a === 350 && s.scores.b === 63 && s.scores.c === 550);
+check('correct answer then winner', s.phase === 'final_correct' && publicView(s).final.answer === 'The blue whale');
+go({ type: 'finish' });
+check('winner named', publicView(s).winners.join('') === 'c');
+check('state survives save and reload', JSON.stringify(publicView(JSON.parse(JSON.stringify(s)))) === JSON.stringify(publicView(s)));
+check('negative wager input is zero', clampWager(-50, 100) === 0 && clampWager('abc', 100) === 0 && clampWager(900, 800) === 800);
+
+// Firebase adapter against a stand-in with the same transaction behaviour.
+const data = new Map();
+const sdk = {
+  ref: (_db, path) => path,
+  onValue: (path, cb) => { cb({ val: () => data.get(path) ?? null }); return () => {}; },
+  get: async (path) => ({ val: () => data.get(path) ?? null }),
+  set: async (path, value) => { data.set(path, value); },
+  runTransaction: async (path, update) => {
+    let next = update(null);                         // first try: empty local cache
+    if (data.has(path)) next = update(data.get(path)); // server disagrees, run again
+    if (next !== undefined) data.set(path, next);
+    return { committed: next !== undefined, snapshot: { val: () => data.get(path) ?? null } };
+  },
+};
+const fb = firebaseSync(sdk, {});
+const [first, second] = [await fb.claim('r/buzz/1', { pid: 'a' }), await fb.claim('r/buzz/1', { pid: 'b' })];
+check('Firebase: only the first buzz counts', first === true && second === false && data.get('r/buzz/1').pid === 'a');
+
+const failed = results.filter(([ok]) => !ok).length;
+document.querySelector('#summary').textContent = failed ? `${failed} of ${results.length} checks FAILED` : `All ${results.length} checks passed`;
+document.querySelector('#log').textContent = results.map(([ok, label]) => `${ok ? 'pass' : 'FAIL'}  ${label}`).join('\n');
+</script>
+</body>
+</html>

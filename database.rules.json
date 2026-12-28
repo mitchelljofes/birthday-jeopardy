@@ -1,0 +1,33 @@
+{
+  "rules": {
+    "rooms": {
+      "$code": {
+        ".read": true,
+        "state": {
+          ".write": true,
+          ".validate": "newData.isString() && newData.val().length < 100000"
+        },
+        "players": {
+          "$pid": {
+            ".write": true,
+            ".validate": "newData.child('name').isString() && newData.child('name').val().length <= 20"
+          }
+        },
+        "buzz": {
+          "$round": {
+            ".write": "!data.exists()",
+            ".validate": "newData.child('pid').isString()"
+          }
+        },
+        "inbox": {
+          "$step": {
+            "$pid": {
+              ".write": true,
+              ".validate": "!newData.isString() || newData.val().length <= 200"
+            }
+          }
+        }
+      }
+    }
+  }
+}

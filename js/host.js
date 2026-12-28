@@ -1,0 +1,344 @@
+import { apply, boardCleared, clampWager, currentClue, newGame, publicView, roomCode, submissionKey, validateBank, wagerMax } from './game.js';
+import { connect } from './sync.js';
+import { $, banner, esc, money, paint, practiceNotice, problem, signed } from './common.js';
+
+const SAVE_KEY = 'bj-host';
+const main = $('#main');
+const tools = $('#tools');
+
+let sync;
+let state = load();
+let remote = { buzz: {}, inbox: {} };
+let published = '';
+let stopListening = [];
+let ddDraft = '';
+let confirming = null;
+let localBank = null;
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; }
+}
+
+function save() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+  } catch {
+    banner('This browser cannot save the game, so do not refresh this page.');
+  }
+}
+
+const live = () => ({
+  buzz: remote.buzz?.[state.roundId],
+  submissions: remote.inbox?.[submissionKey(state)] || {},
+});
+
+function publish() {
+  const text = JSON.stringify(publicView(state, live()));
+  if (text === published) return;
+  published = text;
+  sync.set(`rooms/${state.code}/state`, text).catch(() => { published = ''; });
+}
+
+function dispatch(action) {
+  const next = apply(state, action);
+  if (next === state) return;
+  if (next.roundId !== state.roundId) ddDraft = '';
+  state = next;
+  save();
+  publish();
+  render();
+}
+
+function listen() {
+  stopListening.forEach((stop) => stop());
+  const room = `rooms/${state.code}`;
+  stopListening = [
+    sync.on(`${room}/players`, (players) => { dispatch({ type: 'players', players: players || {} }); render(); }),
+    sync.on(`${room}/buzz`, (buzz) => { remote.buzz = buzz || {}; publish(); render(); }),
+    sync.on(`${room}/inbox`, (inbox) => { remote.inbox = inbox || {}; publish(); render(); }),
+  ];
+}
+
+async function fetchBank(mode) {
+  if (mode === 'party' && localBank) return localBank;
+  const file = mode === 'test' ? 'test-questions.json' : 'questions.json';
+  const response = await fetch(file, { cache: 'no-store' });
+  if (!response.ok) throw new Error(`Could not load ${file}.`);
+  let bank;
+  try { bank = await response.json(); } catch (error) { throw new Error(`${file} has a typo: ${error.message}`); }
+  const wrong = validateBank(bank);
+  if (wrong) throw new Error(`${file}: ${wrong}`);
+  return bank;
+}
+
+/** Starts a fresh game. Pass keepRoom to play again with the same phones. */
+async function begin(mode, keepRoom) {
+  try {
+    const bank = await fetchBank(mode);
+    let code = keepRoom ? state.code : roomCode();
+    while (!keepRoom && await sync.get(`rooms/${code}/state`)) code = roomCode();
+    const roster = keepRoom ? { players: state.players, order: state.order } : {};
+    state = newGame(bank, { mode, code, ...roster });
+    remote = { buzz: {}, inbox: {} };
+    published = '';
+    save();
+    publish();
+    listen();
+    render();
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+const name = (id) => esc(state.players[id]?.name ?? 'Nobody');
+const button = (label, data, kind = 'primary') => {
+  const attrs = Object.entries(data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ');
+  return `<button type="button" class="btn ${kind}" ${attrs}>${label}</button>`;
+};
+const act = (label, type, kind, extra = {}) => button(label, { do: type, ...extra }, kind);
+const actions = (...items) => `<div class="actions">${items.join('')}</div>`;
+
+function clueCard(clue, category) {
+  return `<article class="card">
+    <p class="where">${esc(category)} for ${clue.value}</p>
+    <p class="question">${esc(clue.clue)}</p>
+    <p class="answer">${esc(clue.answer)}</p>
+    ${clue.talk ? `<p class="talk"><b>Talk about:</b> ${esc(clue.talk)}</p>` : ''}
+  </article>`;
+}
+
+function playerList() {
+  if (!state.order.length) return '<p class="quiet">No phones have joined yet.</p>';
+  return `<ul class="chips">${state.order.map((id) => `<li>${name(id)}</li>`).join('')}</ul>`;
+}
+
+function setupScreen() {
+  return `<h1>Start a game</h1>
+    <p>Pick which questions to use. You get a room code for the TV and phones.</p>
+    ${actions(act('Party game', 'begin', 'primary', { mode: 'party' }), act('Test game', 'begin', 'secondary', { mode: 'test' }))}
+    <details class="file"><summary>Use a private questions file for the party game</summary>
+      <p>Pick a questions file saved on this device. It is never uploaded.</p>
+      <input type="file" id="bankfile" accept=".json,application/json">
+      <p id="bankstatus" class="quiet">${localBank ? 'Private file loaded.' : ''}</p>
+    </details>`;
+}
+
+function boardPicker() {
+  const columns = state.bank.categories.map((cat, c) => `<div class="column c${c % 6}">
+    <h2>${esc(cat.name)}</h2>
+    ${cat.clues.map((clue, r) => {
+      const key = `${c}-${r}`;
+      const dd = key === state.dd ? '<span class="dd">Daily Double</span>' : '';
+      return `<button type="button" class="tile" data-open="${key}" ${state.used[key] ? 'disabled' : ''}>${clue.value}${dd}</button>`;
+    }).join('')}
+  </div>`).join('');
+  return `<div class="minigrid" style="--cols:${state.bank.categories.length}">${columns}</div>`;
+}
+
+function pickerSelect() {
+  const options = state.order.map((id) => `<option value="${id}" ${id === state.picker ? 'selected' : ''}>${name(id)}</option>`);
+  return `<label class="picker">Picking now <select data-picker>${options.join('')}</select></label>`;
+}
+
+function phaseScreen() {
+  const s = state;
+  const data = live();
+  const clue = currentClue(s);
+  const card = clue ? clueCard(clue, s.bank.categories[s.clue.c].name) : '';
+  const count = Object.keys(data.submissions).filter((id) => s.players[id]).length;
+  const total = s.order.length;
+
+  switch (s.phase) {
+    case 'lobby':
+      return `<h1>Room code <span class="code">${s.code}</span></h1>
+        <p>TV: open <a href="tv.html?room=${s.code}" target="_blank">the main screen</a>, or enter the code there.<br>
+        Phones: open <b>${esc(new URL('./', location.href).href)}</b></p>
+        ${playerList()}
+        ${actions(state.order.length ? act('Start the game', 'start') : '<button class="btn primary" disabled>Waiting for players</button>')}`;
+    case 'board':
+      return `${pickerSelect()}${boardPicker()}
+        ${actions(act('Start Final Jeopardy', 'startFinal', boardCleared(s) ? 'primary' : 'quietly'))}`;
+    case 'clue':
+      return `${card}<p class="step">Read the clue aloud, then open the buzzers.</p>
+        ${actions(act('Open buzzers', 'openBuzzers'))}`;
+    case 'buzzing': {
+      const id = data.buzz?.pid;
+      if (s.players[id] && !s.locked[id]) {
+        return `${card}<p class="step buzzed">${name(id)} buzzed first.</p>
+          ${actions(act('Right', 'judge', 'right', { id, right: 1 }), act('Wrong', 'judge', 'wrong', { id, right: 0 }))}`;
+      }
+      const out = Object.keys(s.locked).map(name).join(', ');
+      return `${card}<p class="step">Buzzers are open.${out ? ` Out on this clue: ${out}.` : ''}</p>
+        ${actions(act('Show choices', 'showChoices'), act('Reveal answer, no points', 'reveal', 'quietly'))}`;
+    }
+    case 'choices':
+      return `${card}<p class="step">${count} of ${total} have picked.</p>
+        ${actions(act('Reveal answer and score', 'scoreChoices'))}`;
+    case 'reveal': {
+      const results = s.outcome.length
+        ? s.outcome.map((o) => `${name(o.id)} ${signed(o.delta)}`).join(', ')
+        : 'No points this time.';
+      const bonus = clue.bonus && !s.bonusGiven
+        ? `<div class="bonus"><p>Creative pick bonus (+${s.bank.bonusPoints || 50})</p>${s.order.map((id) => act(name(id), 'bonus', 'small', { id })).join('')}</div>`
+        : '';
+      return `${card}<p class="step">${results}</p>${bonus}${actions(act('Back to the board', 'board'))}`;
+    }
+    case 'dd_wager': {
+      const sent = data.submissions[s.picker];
+      const value = ddDraft !== '' ? ddDraft : sent ?? '';
+      return `${card}<p class="step"><b>Daily Double</b> for ${name(s.picker)}, who can wager up to ${wagerMax(s.scores[s.picker])}.
+        ${sent === undefined ? 'Waiting for their wager.' : `They wagered ${clampWager(sent, s.scores[s.picker])}.`}</p>
+        ${pickerSelect()}
+        <label class="picker">Wager <input type="number" min="0" inputmode="numeric" id="ddwager" value="${esc(value)}"></label>
+        ${actions(act('Show the clue', 'ddShow'))}`;
+    }
+    case 'dd_clue':
+      return `${card}<p class="step">${name(s.picker)} wagered ${s.wager}. Only they answer.</p>
+        ${actions(act('Right', 'judge', 'right', { id: s.picker, right: 1 }), act('Wrong', 'judge', 'wrong', { id: s.picker, right: 0 }))}`;
+    case 'final_wager':
+      return `<article class="card"><p class="where">Final Jeopardy: ${esc(s.bank.final.category)}</p>
+          <p class="question">${esc(s.bank.final.clue)}</p><p class="answer">${esc(s.bank.final.answer)}</p></article>
+        <p class="step">${count} of ${total} wagers are in. A missing wager counts as 0.</p>
+        ${actions(act(`Show the clue and start ${30} seconds`, 'finalClue'))}`;
+    case 'final_answer':
+      return `<p class="step"><span class="clock" data-ends="${s.final.endsAt}"></span></p>
+        <p class="step">${count} of ${total} have started typing.</p>
+        ${actions(act('Collect answers', 'lockAnswers'))}`;
+    case 'final_reveal': {
+      const f = s.final;
+      const id = f.order[f.idx];
+      const judged = id in f.results;
+      const info = `<article class="card"><p class="where">${name(id)}, ${f.idx + 1} of ${f.order.length}</p>
+        <p class="question">${esc(f.answers[id] || 'No answer')}</p>
+        <p class="talk">Wagered ${f.wagers[id]}</p><p class="answer">${esc(s.bank.final.answer)}</p></article>`;
+      if (!f.shown) return info + actions(act(`Show ${name(id)}'s answer on TV`, 'showEntry'));
+      if (!judged) return info + actions(act('Right', 'judgeFinal', 'right', { right: 1 }), act('Wrong', 'judgeFinal', 'wrong', { right: 0 }));
+      return info + actions(act(f.idx + 1 < f.order.length ? 'Next player' : 'Done with answers', 'nextEntry'));
+    }
+    case 'final_correct':
+      return `<article class="card"><p class="answer">${esc(s.bank.final.answer)}</p>
+          ${s.bank.final.talk ? `<p class="talk">${esc(s.bank.final.talk)}</p>` : ''}</article>
+        <p class="step">The correct answer is on the TV.</p>
+        ${actions(act('Announce the winner', 'finish'))}`;
+    case 'done': {
+      const ranked = [...s.order].sort((a, b) => s.scores[b] - s.scores[a]);
+      return `<h1>Final scores</h1>
+        <ol class="ranking">${ranked.map((id) => `<li>${name(id)} <b>${money(s.scores[id])}</b></li>`).join('')}</ol>
+        ${actions(act('Play again, same players', 'again', 'primary', { mode: s.mode }), act('New room', 'newroom', 'secondary'))}`;
+    }
+    default:
+      return '';
+  }
+}
+
+function toolsPanel() {
+  const rows = state.order.map((id) => `<li><span>${name(id)} <b>${money(state.scores[id])}</b></span>
+    ${[-100, -50, 50, 100].map((d) => act(signed(d), 'adjust', 'small', { id, delta: d })).join('')}
+    ${act(confirming === `remove-${id}` ? 'Tap again to remove' : 'Remove', 'remove', 'small', { id })}</li>`);
+  const two = (key, label) => (confirming === key ? 'Tap again to confirm' : label);
+  return `<p>Room <b>${state.code}</b>, ${state.mode === 'test' ? 'test' : 'party'} questions.
+      <a href="tv.html?room=${state.code}" target="_blank">Open main screen</a></p>
+    <ul class="scores">${rows.join('')}</ul>
+    ${state.history.length ? act('Undo last step', 'undo', 'secondary') : ''}
+    ${act(two('again-test', 'Restart with test questions'), 'again', 'quietly', { mode: 'test' })}
+    ${act(two('again-party', 'Restart with party questions'), 'again', 'quietly', { mode: 'party' })}
+    ${act(two('newroom', 'Close this game'), 'newroom', 'quietly')}`;
+}
+
+function render() {
+  $('#toolbox').hidden = !state;
+  if (!state) {
+    paint(main, setupScreen());
+    return;
+  }
+  const focused = document.activeElement?.id;
+  if (paint(main, phaseScreen()) && focused === 'ddwager') {
+    const field = $('#ddwager');
+    field?.focus();
+  }
+  paint(tools, toolsPanel());
+  tick();
+}
+
+function tick() {
+  const clock = $('.clock');
+  if (!clock) return;
+  const left = Math.max(0, Math.ceil((clock.dataset.ends - sync.now()) / 1000));
+  clock.textContent = left ? `${left} seconds left` : "Time's up";
+}
+
+// Buttons that throw something away need a second tap.
+function confirmed(key) {
+  if (confirming === key) { confirming = null; return true; }
+  confirming = key;
+  render();
+  setTimeout(() => { if (confirming === key) { confirming = null; render(); } }, 4000);
+  return false;
+}
+
+document.addEventListener('click', (event) => {
+  const target = event.target.closest('button');
+  if (!target) return;
+  const { do: type, open, id, mode, right, delta } = target.dataset;
+
+  if (open) {
+    const [c, r] = open.split('-').map(Number);
+    return dispatch({ type: 'open', c, r });
+  }
+  if (!type) return;
+
+  const inTools = tools.contains(target);
+  switch (type) {
+    case 'begin': return begin(mode);
+    case 'again':
+      if (inTools && !confirmed(`again-${mode}`)) return;
+      return begin(mode, true);
+    case 'newroom':
+      if (inTools && !confirmed('newroom')) return;
+      localStorage.removeItem(SAVE_KEY);
+      stopListening.forEach((stop) => stop());
+      state = null;
+      return render();
+    case 'remove':
+      if (!confirmed(`remove-${id}`)) return;
+      sync.set(`rooms/${state.code}/players/${id}`, null);
+      return dispatch({ type, id });
+    case 'ddShow': return dispatch({ type, wager: $('#ddwager').value });
+    case 'scoreChoices': return dispatch({ type, picks: live().submissions });
+    case 'finalClue': return dispatch({ type, wagers: live().submissions, now: sync.now() });
+    case 'lockAnswers': return dispatch({ type, answers: live().submissions });
+    default:
+      return dispatch({ type, id, right: right === '1', delta: Number(delta) });
+  }
+});
+
+document.addEventListener('change', async (event) => {
+  if (event.target.matches('[data-picker]')) dispatch({ type: 'setPicker', id: event.target.value });
+  if (event.target.id === 'bankfile') {
+    const file = event.target.files[0];
+    if (!file) return;
+    let wrong;
+    try {
+      const bank = JSON.parse(await file.text());
+      wrong = validateBank(bank);
+      if (!wrong) localBank = bank;
+    } catch (error) {
+      wrong = error.message;
+    }
+    $('#bankstatus').textContent = wrong ? `Not loaded: ${wrong}` : 'Private file loaded. Now tap Party game.';
+  }
+});
+
+document.addEventListener('input', (event) => {
+  if (event.target.id === 'ddwager') ddDraft = event.target.value;
+});
+
+try {
+  sync = await connect(problem);
+  if (sync.practice) practiceNotice();
+  if (state) { publish(); listen(); }
+  render();
+  setInterval(tick, 250);
+} catch (error) {
+  problem(error);
+}

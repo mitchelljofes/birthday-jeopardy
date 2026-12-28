@@ -1,0 +1,97 @@
+{
+  "title": "Practice Game",
+  "bonusPoints": 50,
+  "categories": [
+    {
+      "name": "Warm-up",
+      "clues": [
+        {
+          "value": 100,
+          "clue": "Name 3 colors of the rainbow",
+          "answer": "Any 3",
+          "talk": "Practice clue",
+          "choices": [
+            "Indigo",
+            "Brown",
+            "Black",
+            "Gray"
+          ],
+          "choicePrompt": "Which of these is a rainbow color?",
+          "bonus": true
+        },
+        {
+          "value": 200,
+          "clue": "How many sides does a hexagon have?",
+          "answer": "Six",
+          "talk": "Practice clue",
+          "choices": [
+            "Six",
+            "Five",
+            "Seven",
+            "Eight"
+          ]
+        },
+        {
+          "value": 300,
+          "clue": "What planet is known as the Red Planet?",
+          "answer": "Mars",
+          "talk": "Practice clue",
+          "choices": [
+            "Mars",
+            "Venus",
+            "Jupiter",
+            "Mercury"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Snacks",
+      "clues": [
+        {
+          "value": 100,
+          "clue": "Name 3 pizza toppings",
+          "answer": "Any 3",
+          "talk": "Practice clue",
+          "choices": [
+            "Pepperoni",
+            "Gravel",
+            "Candle wax",
+            "Sawdust"
+          ],
+          "choicePrompt": "Which of these is a pizza topping?"
+        },
+        {
+          "value": 200,
+          "clue": "What fruit is guacamole mostly made from?",
+          "answer": "Avocado",
+          "talk": "Practice clue",
+          "choices": [
+            "Avocado",
+            "Lime",
+            "Kiwi",
+            "Pear"
+          ]
+        },
+        {
+          "value": 300,
+          "clue": "Which nut is used to make marzipan?",
+          "answer": "Almond",
+          "talk": "Practice clue",
+          "choices": [
+            "Almond",
+            "Walnut",
+            "Cashew",
+            "Pecan"
+          ]
+        }
+      ]
+    }
+  ],
+  "final": {
+    "category": "Animals",
+    "clue": "What is the largest animal living today?",
+    "answer": "The blue whale",
+    "talk": "Practice clue"
+  }
+}
