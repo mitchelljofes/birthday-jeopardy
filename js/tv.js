@@ -1,5 +1,6 @@
 // Main screen. It only ever reads the public state the host publishes.
 import { connect } from './sync.js';
+import { safeImage } from './face.js';
 import { $, esc, money, paint, parseState, picture, practiceNotice, problem, roomFromURL, signed, theme } from './common.js';
 
 const stage = $('#stage');
@@ -8,8 +9,19 @@ const code = roomFromURL();
 let sync;
 let view = null;
 let photos = {};
+let faces = {};
 
 const name = (id) => esc(view.players.find((p) => p.id === id)?.name ?? '');
+
+const avatar = (id) => {
+  const src = safeImage(faces[id]?.photo);
+  return src ? `<img class="avatar" src="${esc(src)}" alt="">` : '';
+};
+// Like the podiums on the show: the handwritten name if there is one.
+const written = (id) => {
+  const src = safeImage(faces[id]?.sign);
+  return src ? `<img class="sign" src="${esc(src)}" alt="${name(id)}">` : `<span class="name">${name(id)}</span>`;
+};
 
 function brick(col, body) {
   return `<div class="bigbrick c${col % 6}">${body}</div>`;
@@ -36,7 +48,7 @@ function clueScreen() {
   let below = '';
   if (view.phase === 'buzzing') {
     below = view.buzzedBy
-      ? `<p class="shout buzzer">${name(view.buzzedBy)}</p>`
+      ? `<p class="shout buzzer">${avatar(view.buzzedBy)}<span>${name(view.buzzedBy)}</span></p>`
       : '<p class="sub">Buzz in now</p>';
   }
   if (view.phase === 'dd_clue') below = `<p class="sub">${name(view.picker)} wagered ${view.wager}</p>`;
@@ -63,7 +75,7 @@ function finalScreen() {
   if (view.phase === 'final_reveal') {
     const e = f.entry;
     below = !e ? '<p class="sub">Answers are in</p>' : `<div class="entry ${e.right === true ? 'right' : e.right === false ? 'wrong' : ''}">
-      <p>${name(e.id)}</p><p class="shout">${esc(e.answer || 'No answer')}</p>
+      <p>${avatar(e.id)}${written(e.id)}</p><p class="shout">${esc(e.answer || 'No answer')}</p>
       <p>${e.right === undefined ? `Wagered ${e.wager}` : signed(e.right ? e.wager : -e.wager)}</p></div>`;
   }
   if (view.phase === 'final_correct') below = `<p class="solution">${esc(f.answer)}</p>`;
@@ -81,9 +93,9 @@ function screen() {
     case 'board':
       return board();
     case 'done': {
-      const winners = view.winners.map(name).join(' and ');
+      const winners = view.winners.map((id) => `<figure>${avatar(id)}${written(id)}</figure>`).join('');
       return brick(4, `<p class="where">${view.winners.length > 1 ? 'It\'s a tie' : 'The winner is'}</p>
-        <p class="shout buzzer">${winners}</p><p class="solution">${esc(view.final?.answer ?? '')}</p>`);
+        <div class="winners">${winners}</div><p class="solution">${esc(view.final?.answer ?? '')}</p>`);
     }
     default:
       return view.phase.startsWith('final') ? finalScreen() : clueScreen();
@@ -97,7 +109,7 @@ function scoreStrip() {
       p.id === view.picker && view.phase !== 'done' ? 'picking' : '',
       view.winners?.includes(p.id) ? 'buzzed' : '',
     ].join(' ');
-    return `<li class="${flags}"><span class="name">${esc(p.name)}</span><span class="score">${money(p.score)}</span></li>`;
+    return `<li class="${flags}">${avatar(p.id)}${written(p.id)}<span class="score">${money(p.score)}</span></li>`;
   }).join('');
 }
 
@@ -143,6 +155,7 @@ try {
       else askForCode(`No game found for ${code}. Check the code.`);
     });
     sync.on(`rooms/${code}/art`, (value) => { photos = value || {}; render(); });
+    sync.on(`rooms/${code}/players`, (value) => { faces = value || {}; render(); });
     setInterval(tick, 250);
   }
 } catch (error) {

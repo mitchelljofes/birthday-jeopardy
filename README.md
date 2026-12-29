@@ -78,6 +78,9 @@ Open the host page and choose **Test game**. Join with at least two phones and c
 
 Good to know:
 
+- Players can add a photo and sign their name on their phone. The signature
+  replaces their typed name on the TV scoreboard. **Close this game** on the host
+  page deletes both from the database.
 - **Stick to one host device per game.** The game is saved in that browser. A
   refresh is fine; switching to another device mid-game is not. The TV and phones
   can be swapped at any time.

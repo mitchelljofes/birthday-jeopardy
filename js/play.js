@@ -2,6 +2,7 @@
 import { connect } from './sync.js';
 import { $, esc, money, paint, parseState, practiceNotice, problem, roomFromURL, signed, theme } from './common.js';
 import { randomId, wagerMax } from './game.js';
+import { safeImage, squarePhoto, trimmedSignature } from './face.js';
 
 const top = $('#who');
 const stage = $('#stage');
@@ -13,6 +14,8 @@ let stop = null;
 let code = '';
 let me = null; // { id, name }
 let joinedSeen = false;
+let face = {}; // this player's photo and signature
+let editing = false;
 
 const storage = {
   get(key) { try { return JSON.parse(sessionStorage.getItem(key)) ?? null; } catch { return null; } },
@@ -21,13 +24,19 @@ const storage = {
 // What this phone has already sent for a step, kept through a refresh.
 const recall = (key) => storage.get(`bj-${key}`) ?? undefined;
 const remember = (key, value) => storage.set(`bj-${key}`, value);
+// Kept on the phone too, so the same person does not redo it next game.
+const faceKey = (name) => `bj-face:${name.toLowerCase()}`;
+const savedFace = (name) => { try { return JSON.parse(localStorage.getItem(faceKey(name))) || {}; } catch { return {}; } };
+const onlyPictures = (source) => Object.fromEntries(['photo', 'sign']
+  .filter((key) => safeImage(source?.[key]))
+  .map((key) => [key, source[key]]));
 const remembered = () => { try { return localStorage.getItem('bj-name') || ''; } catch { return ''; } };
 
 function joinScreen(message = '') {
   view = null;
   theme();
   me = null;
-  top.innerHTML = '';
+  paint(top, '');
   note.textContent = message;
   paint(stage, `<form id="join">
     <h1>Join the game</h1>
@@ -44,7 +53,12 @@ async function join(room, name) {
   // Same name as before means the same seat, so a closed tab can rejoin.
   const existing = Object.entries(players).find(([, p]) => p.name.toLowerCase() === name.toLowerCase());
   const id = existing?.[0] ?? randomId();
-  await sync.set(`rooms/${room}/players/${id}`, { name, joinedAt: existing?.[1].joinedAt ?? sync.now() });
+  await sync.set(`rooms/${room}/players/${id}`, {
+    name,
+    joinedAt: existing?.[1].joinedAt ?? sync.now(),
+    ...onlyPictures(savedFace(name)),
+    ...onlyPictures(existing?.[1]),
+  });
   try { localStorage.setItem('bj-name', name); } catch { /* private browsing */ }
   storage.set('bj-seat', { room, id, name });
   enter(room, { id, name });
@@ -54,7 +68,13 @@ function enter(room, player) {
   code = room;
   me = player;
   joinedSeen = false;
+  editing = false;
+  face = {};
   note.textContent = '';
+  sync.get(`rooms/${code}/players/${me.id}`).then((record) => {
+    face = { ...onlyPictures(record), ...face };
+    if (view) render();
+  });
   stop?.();
   stop = sync.on(`rooms/${code}/state`, (text) => {
     view = parseState(text);
@@ -77,6 +97,42 @@ function buzzer(label, enabled) {
   return `<button type="button" class="stud" id="buzz" ${enabled ? '' : 'disabled'}>Buzz</button><p>${label}</p>`;
 }
 
+// The same markup every time, so a game update never wipes a half-drawn name.
+const faceEditor = `<section class="me">
+  <img id="facephoto" alt="Your photo" hidden>
+  <label class="btn">Add a photo<input type="file" accept="image/*" id="photofile" class="offscreen"></label>
+  <p>Sign your name with your finger</p>
+  <canvas id="pad" width="600" height="220" aria-label="Signature pad"></canvas>
+  <button type="button" class="btn small" id="clearpad">Clear signature</button>
+</section>`;
+const canEditFace = () => ['lobby', 'board'].includes(view.phase);
+
+/** Puts the saved photo and signature back into the editor. */
+function fillEditor() {
+  const photo = $('#facephoto');
+  if (!photo) return;
+  if (face.photo) { photo.src = face.photo; photo.hidden = false; }
+  const pad = $('#pad');
+  if (pad.dataset.ready || !face.sign) return;
+  pad.dataset.ready = 'yes';
+  const image = new Image();
+  image.onload = () => {
+    const scale = Math.min(2, pad.width / image.width, pad.height / image.height);
+    const w = image.width * scale;
+    const h = image.height * scale;
+    pad.getContext('2d').drawImage(image, (pad.width - w) / 2, (pad.height - h) / 2, w, h);
+  };
+  image.src = face.sign;
+}
+
+async function saveFace(key, value) {
+  if (value) face[key] = value;
+  else delete face[key];
+  try { localStorage.setItem(faceKey(me.name), JSON.stringify(face)); } catch { /* private browsing */ }
+  render();
+  await sync.set(`rooms/${code}/players/${me.id}/${key}`, value || null);
+}
+
 function wagerForm(key, max, intro) {
   const current = recall(key);
   return `${intro}<form id="wager" data-key="${key}">
@@ -90,11 +146,13 @@ function screen() {
   const clue = view.clue;
   switch (view.phase) {
     case 'lobby':
-      return message('You\'re in', 'Watch the TV. The game starts soon.');
+      return message('You\'re in', 'Add a photo or signature if you like, then watch the TV.') + faceEditor;
     case 'board':
-      return view.picker === me.id
+      if (editing) return `${faceEditor}<button type="button" class="btn primary" id="doneface">Done</button>`;
+      return (view.picker === me.id
         ? message('Your pick', `Tell ${esc(view.host)} a category and a point value.`)
-        : message(`${name(view.picker)} is picking`);
+        : message(`${name(view.picker)} is picking`))
+        + '<button type="button" class="btn quietly" id="editface">Change photo or signature</button>';
     case 'clue':
       return buzzer(`Wait for ${esc(view.host)} to open the buzzers`, false);
     case 'buzzing':
@@ -139,12 +197,15 @@ function render() {
   const self = mine();
   if (self) joinedSeen = true;
   else if (joinedSeen) return leave('The host removed you from the game.');
-  top.innerHTML = `<span>${esc(me.name)}</span><span>${money(self?.score ?? 0)}</span>`;
+  if (!canEditFace()) editing = false;
+  const avatar = face.photo ? `<img class="avatar" src="${face.photo}" alt="">` : '';
+  paint(top, `<span>${avatar}${esc(me.name)}</span><span>${money(self?.score ?? 0)}</span>`);
   // Right after joining, the host has not listed this phone yet.
   if (!self && view.phase !== 'lobby') { paint(stage, message('Joining…', `Ask ${esc(view.host)} to check the host screen is open.`)); return; }
   // Keep the answer box as it is while the player types.
   if (view.phase === 'final_answer' && $('#final')?.dataset.key === `fa-${view.final.id}`) return tick();
   paint(stage, screen());
+  fillEditor();
   tick();
 }
 
@@ -182,6 +243,13 @@ stage.addEventListener('submit', async (event) => {
 stage.addEventListener('click', async (event) => {
   const target = event.target.closest('button');
   if (!target) return;
+  if (target.id === 'editface') { editing = true; return render(); }
+  if (target.id === 'doneface') { editing = false; return render(); }
+  if (target.id === 'clearpad') {
+    const pad = $('#pad');
+    pad.getContext('2d').clearRect(0, 0, pad.width, pad.height);
+    return saveFace('sign', null);
+  }
   if (target.id === 'buzz') {
     target.disabled = true;
     navigator.vibrate?.(60);
@@ -195,6 +263,49 @@ stage.addEventListener('click', async (event) => {
     await submit(key, picked);
   }
 });
+
+stage.addEventListener('change', async (event) => {
+  if (event.target.id !== 'photofile' || !event.target.files[0]) return;
+  try {
+    note.textContent = '';
+    await saveFace('photo', await squarePhoto(event.target.files[0]));
+  } catch {
+    note.textContent = 'That picture could not be used. Try another one.';
+  }
+});
+
+// Signing: draw while the finger is down, save when it lifts.
+let pen = null;
+const point = (event) => {
+  const pad = event.target;
+  const box = pad.getBoundingClientRect();
+  return [(event.clientX - box.left) * (pad.width / box.width), (event.clientY - box.top) * (pad.height / box.height)];
+};
+stage.addEventListener('pointerdown', (event) => {
+  if (event.target.id !== 'pad') return;
+  event.preventDefault();
+  event.target.setPointerCapture?.(event.pointerId);
+  event.target.dataset.ready = 'yes';
+  pen = event.target.getContext('2d');
+  Object.assign(pen, { strokeStyle: '#fff', lineWidth: 13, lineCap: 'round', lineJoin: 'round' });
+  const [x, y] = point(event);
+  pen.beginPath();
+  pen.moveTo(x, y);
+  pen.lineTo(x + 0.1, y); // so a single tap leaves a dot
+  pen.stroke();
+});
+stage.addEventListener('pointermove', (event) => {
+  if (!pen || event.target.id !== 'pad') return;
+  pen.lineTo(...point(event));
+  pen.stroke();
+});
+const lift = (event) => {
+  if (!pen || event.target.id !== 'pad') return;
+  pen = null;
+  saveFace('sign', trimmedSignature(event.target));
+};
+stage.addEventListener('pointerup', lift);
+stage.addEventListener('pointercancel', lift);
 
 stage.addEventListener('input', (event) => {
   if (event.target.id !== 'final') return;

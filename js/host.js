@@ -1,5 +1,6 @@
 import { apply, boardCleared, clampWager, currentClue, newGame, publicView, roomArt, roomCode, submissionKey, validateBank, wagerMax } from './game.js';
 import { DRAFT_KEY, toBank } from './draft.js';
+import { safeImage } from './face.js';
 import { connect } from './sync.js';
 import { $, banner, esc, money, paint, practiceNotice, problem, signed, theme } from './common.js';
 
@@ -54,7 +55,7 @@ function listen() {
   stopListening.forEach((stop) => stop());
   const room = `rooms/${state.code}`;
   stopListening = [
-    sync.on(`${room}/players`, (players) => { dispatch({ type: 'players', players: players || {} }); render(); }),
+    sync.on(`${room}/players`, (players) => { remote.players = players || {}; dispatch({ type: 'players', players: players || {} }); render(); }),
     sync.on(`${room}/buzz`, (buzz) => { remote.buzz = buzz || {}; publish(); render(); }),
     sync.on(`${room}/inbox`, (inbox) => { remote.inbox = inbox || {}; publish(); render(); }),
   ];
@@ -127,7 +128,11 @@ function clueCard(clue, category) {
 
 function playerList() {
   if (!state.order.length) return '<p class="quiet">No phones have joined yet.</p>';
-  return `<ul class="chips">${state.order.map((id) => `<li>${name(id)}</li>`).join('')}</ul>`;
+  const chip = (id) => {
+    const photo = safeImage(remote.players?.[id]?.photo);
+    return `<li>${photo ? `<img class="avatar" src="${esc(photo)}" alt="">` : ''}${name(id)}</li>`;
+  };
+  return `<ul class="chips">${state.order.map(chip).join('')}</ul>`;
 }
 
 function setupScreen() {
@@ -323,9 +328,12 @@ document.addEventListener('click', (event) => {
       return begin(mode, true);
     case 'newroom':
       if (inTools && !confirmed('newroom')) return;
-      localStorage.removeItem(SAVE_KEY);
       stopListening.forEach((stop) => stop());
+      // Closing a game also deletes the players' photos and signatures.
+      state.order.forEach((player) => sync.set(`rooms/${state.code}/players/${player}`, null));
+      localStorage.removeItem(SAVE_KEY);
       state = null;
+      remote = { buzz: {}, inbox: {} };
       theme();
       return render();
     case 'remove':
