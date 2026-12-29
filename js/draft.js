@@ -2,7 +2,8 @@
 // question-file format. A draft may be half finished; a question file may not.
 import { validateBank } from './game.js';
 
-export const DRAFT_KEY = 'bj-my-game';
+export const DRAFT_KEY = 'bj-my-game'; // the single game kept before there was a folder
+export const GAMES_KEY = 'bj-games';
 export const MAX_CATEGORIES = 6;
 export const MAX_CLUES = 5;
 
@@ -15,6 +16,32 @@ export const blankDraft = () => ({
   categories: [blankCategory()],
   final: { category: '', clue: '', answer: '', talk: '' },
 });
+
+/** Every game built on this device, oldest first: [{ id, draft }]. */
+export function listGames(storage) {
+  try {
+    const from = storage ?? localStorage;
+    const saved = JSON.parse(from.getItem(GAMES_KEY));
+    if (saved) return saved;
+    const old = JSON.parse(from.getItem(DRAFT_KEY));
+    return old ? [{ id: 'first', draft: old }] : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Adds or replaces one game. Throws if the browser cannot store it. */
+export function saveGame(id, draft, storage = localStorage) {
+  const games = listGames(storage);
+  const at = games.findIndex((game) => game.id === id);
+  if (at < 0) games.push({ id, draft });
+  else games[at] = { id, draft };
+  storage.setItem(GAMES_KEY, JSON.stringify(games));
+}
+
+export function deleteGame(id, storage = localStorage) {
+  storage.setItem(GAMES_KEY, JSON.stringify(listGames(storage).filter((game) => game.id !== id)));
+}
 
 export function fromBank(bank) {
   return {

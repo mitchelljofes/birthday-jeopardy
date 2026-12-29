@@ -27,6 +27,21 @@
 .poster:focus-visible { outline: 5px solid var(--accent); outline-offset: 5px; }
 .poster.busy { cursor: progress; }
 a.poster { text-decoration: none; }
+/* A folder: more posters stacked behind the front one. */
+.posters { position: relative; z-index: 0; }
+.poster.folder { position: relative; margin: 0 .5rem .5rem 0; }
+.poster.folder::before, .poster.folder::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; background: var(--soft);
+  transform: translate(.55rem, .55rem) rotate(1.1deg); box-shadow: 0 8px 18px #04201e80;
+}
+.poster.folder::after { background: var(--blush); transform: translate(-.35rem, .5rem) rotate(-1.3deg); }
+/* A folder with plenty inside: the first across the top, the rest in a row. */
+.posters.many { grid-template-columns: minmax(0, 1fr); }
+.many .others { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+.many .others .scene { min-height: 10rem; }
+.slot { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+.slot .poster { flex: 1; }
+.edit, .back a { color: var(--print); font-weight: 600; font-size: 1.2rem; text-underline-offset: 6px; }
 .scene { position: relative; display: block; flex: 1; min-height: 8rem; overflow: hidden; background: var(--plum); }
 .scene svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .main .scene { min-height: clamp(14rem, 30vw, 24rem); }

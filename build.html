@@ -10,12 +10,14 @@
 </head>
 <body class="build">
   <main>
+    <p><a href="host.html#jeopardy">Back to Jeopardy games</a></p>
     <h1>Make your own game</h1>
     <p>Fill in what you like. It saves on this device as you type, and nothing is uploaded while you build.</p>
     <p class="start">
       <button type="button" class="btn small" id="example">Start from an example</button>
       <label class="btn small">Open a game file<input type="file" id="open" accept=".json,application/json" class="offscreen"></label>
       <button type="button" class="btn small" id="clear">Start over</button>
+      <button type="button" class="btn small" id="delete">Delete this game</button>
     </p>
     <section class="panel" id="assistant">
       <h2>Build it with your AI</h2>
@@ -44,7 +46,7 @@
       <p id="status" role="status"></p>
       <p id="message" role="alert"></p>
       <p class="start">
-        <a class="btn primary" href="host.html">Go to the host screen</a>
+        <a class="btn primary" href="host.html#jeopardy">Go to the host screen</a>
         <button type="button" class="btn" id="download">Download game file</button>
       </p>
     </footer>

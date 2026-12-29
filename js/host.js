@@ -1,7 +1,7 @@
 import { apply, boardCleared, clampWager, currentClue, newGame, publicView, roomArt, roomCode, submissionKey, validateBank, wagerMax } from './game.js';
-import { DRAFT_KEY, toBank } from './draft.js';
+import { listGames, toBank } from './draft.js';
 import { safeImage } from './face.js';
-import { startScreen } from './posters.js';
+import { hubScreen, jeopardyScreen } from './posters.js';
 import { connect } from './sync.js';
 import { $, banner, esc, money, paint, practiceNotice, problem, signed, theme } from './common.js';
 
@@ -62,20 +62,17 @@ function listen() {
   ];
 }
 
-/** The game saved by the builder page on this device, if any. */
-function myDraft() {
-  try { return JSON.parse(localStorage.getItem(DRAFT_KEY)); } catch { return null; }
-}
-
 async function fetchBank(mode) {
   if (mode === 'file') {
     const bank = localBank ?? state?.bank;
     if (!bank) throw new Error('Choose the game file again.');
     return bank;
   }
-  if (mode === 'mine') {
-    const draft = myDraft();
-    if (!draft) throw new Error('No game has been built on this device yet.');
+  // "mine:ID" is a game built on this device.
+  if (mode === 'mine' || mode.startsWith('mine:')) {
+    const games = listGames();
+    const draft = (games.find((game) => `mine:${game.id}` === mode) ?? games[0])?.draft;
+    if (!draft) throw new Error('That game is no longer saved on this device.');
     const { bank, problem: missing } = toBank(draft);
     if (missing) throw new Error(`Finish your game in the builder first. ${missing}`);
     return bank;
@@ -151,22 +148,37 @@ function playerList() {
   return `<ul class="chips">${state.order.map(chip).join('')}</ul>`;
 }
 
+const inside = (n) => `${n} ${n === 1 ? 'category' : 'categories'} and a final`;
+
+/** A poster for a game built on this device. Unfinished ones open in the builder. */
+function ownPoster({ id, draft }) {
+  const { bank, problem: missing } = toBank(draft);
+  const edit = `build.html?game=${encodeURIComponent(id)}`;
+  const art = draft.categories.map((category) => category.art);
+  const base = { title: draft.title?.trim() || 'My game', art, color: draft.color };
+  return missing
+    ? { ...base, detail: 'Not finished yet', go: 'Finish', href: edit }
+    : { ...base, detail: inside(bank.categories.length), mode: `mine:${id}`, edit };
+}
+
 function setupScreen() {
-  const draft = myDraft();
-  const own = (mode, bank, title) => ({
-    mode,
-    title: bank.title || title,
-    detail: `${bank.categories?.length || 0} categories and a final`,
-    art: (bank.categories || []).map((category) => category.art),
-    color: bank.color,
-  });
+  const built = listGames();
+  const file = localBank && {
+    mode: 'file',
+    title: localBank.title || 'Game from file',
+    detail: inside(localBank.categories.length),
+    art: localBank.categories.map((category) => category.art),
+    color: localBank.color,
+  };
   const games = [
-    draft && own('mine', draft, 'My game'),
-    localBank && own('file', localBank, 'Game from file'),
     { mode: 'party', title: "Mitch's game", detail: 'The birthday game, with a final round' },
+    ...built.map(ownPoster),
+    file,
     { mode: 'test', title: 'Test game', detail: 'A short one to rehearse with' },
   ].filter(Boolean);
-  return startScreen(games, { fileLoaded: !!localBank });
+  return location.hash === '#jeopardy'
+    ? jeopardyScreen(games, { fileLoaded: !!localBank })
+    : hubScreen(games.length);
 }
 
 function boardPicker() {
@@ -381,6 +393,13 @@ document.addEventListener('click', (event) => {
     default:
       return dispatch({ type, id, right: right === '1', delta: Number(delta), now: sync.now() });
   }
+});
+
+// Opening and leaving a folder, including with the back button.
+window.addEventListener('hashchange', () => {
+  if (state || !sync) return;
+  render();
+  window.scrollTo(0, 0);
 });
 
 document.addEventListener('change', async (event) => {

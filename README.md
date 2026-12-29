@@ -127,6 +127,12 @@ rules back before the next family game.
 No build step. Run `python -m http.server` in this folder and open
 `http://localhost:8000/`. Open `tests.html` there to check the game rules.
 
+## The Jeopardy folder
+
+The host page opens on the kinds of game. **Jeopardy** holds Mitch's game, the test game,
+every game built on that device, and the builder. Built games are saved in that browser only,
+so download the game file to move one to another device.
+
 ## Family Portraits
 
 A second game, started from the poster on the host page or at `portraits/host.html`.

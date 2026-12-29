@@ -1,4 +1,5 @@
 // The "Start a game" page: each game is a travel poster you press to set off.
+// The front shows the kinds of game; the Jeopardy folder holds the boards.
 import { esc, picture, safeColor } from './common.js';
 
 const scene = (body) => `<svg viewBox="0 0 788 352" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${body}</svg>`;
@@ -59,6 +60,13 @@ const gallery = scene(`
   ${frame(598, 196, 180, 220, 8, '#8fe3c4')}
   ${frame(394, 168, 210, 260, 2, 'var(--accent)')}`);
 
+// Building a game: an empty board waiting for its questions.
+const blueprint = scene(`
+  <rect width="788" height="352" fill="#14867a"/>
+  <g fill="none" stroke="#bfe0d4" stroke-width="4" stroke-dasharray="14 10">${[0, 1, 2, 3, 4].map((c) => [0, 1, 2].map((r) => `<path d="M${94 + c * 124} ${56 + r * 86}h104v66h-104z"/>`).join('')).join('')}</g>
+  <circle cx="394" cy="176" r="76" fill="var(--accent)"/>
+  <path fill="#2b1b3f" d="M380 132h28v30h30v28h-30v30h-28v-30h-30v-28h30z"/>`);
+
 const stamps = (art) => {
   const shown = art.filter(Boolean).slice(0, 6);
   return shown.length ? `<span class="stamps" aria-hidden="true">${shown.map((src) => `<span>${picture(src)}</span>`).join('')}</span>` : '';
@@ -70,22 +78,30 @@ function artwork({ mode, art = [], color }) {
   return open(safeColor(color) || 'var(--accent)') + stamps(art);
 }
 
-const portraitsPoster = `<a class="poster" href="portraits/host.html">
-  <span class="scene">${gallery}</span>
-  <span class="caption">
-    <span><span class="title">Family Portraits</span><span class="detail">Most likely to, and who said it</span></span>
-    <span class="go">Start</span>
-  </span>
-</a>`;
-
+/** A poster is a button that starts a game, or a link that goes somewhere. */
 function poster(game, main) {
-  return `<button type="button" class="poster${main ? ' main' : ''}" data-do="begin" data-mode="${game.mode}">
-    <span class="scene">${artwork(game)}</span>
+  const { mode, href, title, detail, go = 'Start', folder } = game;
+  const tag = href ? 'a' : 'button';
+  const does = href ? `href="${esc(href)}"` : `type="button" data-do="begin" data-mode="${esc(mode)}"`;
+  return `<${tag} class="poster${main ? ' main' : ''}${folder ? ' folder' : ''}" ${does}>
+    <span class="scene">${game.scene ?? artwork(game)}</span>
     <span class="caption">
-      <span><span class="title">${esc(game.title)}</span><span class="detail">${esc(game.detail)}</span></span>
-      <span class="go">Start</span>
+      <span><span class="title">${esc(title)}</span><span class="detail">${esc(detail)}</span></span>
+      <span class="go">${go}</span>
     </span>
-  </button>`;
+  </${tag}>`;
+}
+
+/** A poster, with a way to edit it underneath for games built on this device. */
+const slot = (game) => (game.edit
+  ? `<div class="slot">${poster(game, false)}<a class="edit" href="${esc(game.edit)}">Edit this game</a></div>`
+  : poster(game, false));
+
+function posters([first, ...others]) {
+  return `<div class="posters${others.length > 2 ? ' many' : ''}">
+    ${poster(first, true)}
+    <div class="others">${others.map(slot).join('')}</div>
+  </div>`;
 }
 
 const STEPS = [
@@ -95,20 +111,30 @@ const STEPS = [
   ['Press start', 'The first picker is chosen for you.'],
 ];
 
-/** games: [{ mode, title, detail, art?, color? }], the first being the main one. */
-export function startScreen(games, { fileLoaded }) {
-  const [first, ...others] = games;
-  return `<header class="masthead">
-      <h1>Start a game</h1>
-      <p>Pick a game. You get a room code for the TV and phones.</p>
-    </header>
-    <p id="startproblem" role="alert"></p>
-    <div class="posters" data-count="${games.length}">
-      ${poster(first, true)}
-      <div class="others">${others.map((game) => poster(game, false)).join('')}${portraitsPoster}</div>
-    </div>
+const howTo = `<section aria-labelledby="howto">
+  <h2 id="howto">How to host</h2>
+  <ol class="itinerary">${STEPS.map(([title, text], i) => `<li><b>${i + 1}</b><div><h3>${title}</h3><p>${text}</p></div></li>`).join('')}</ol>
+</section>`;
+
+const masthead = (title, text) => `<header class="masthead"><h1>${title}</h1><p>${text}</p></header>
+  <p id="startproblem" role="alert"></p>`;
+
+/** The front page: one poster for each kind of game. */
+export function hubScreen(boards) {
+  return `${masthead('Start a game', 'Pick a game. You get a room code for the TV and phones.')}
+    ${posters([
+    { href: '#jeopardy', title: 'Jeopardy', detail: `${boards} games inside, or build one`, go: 'Open', folder: true, scene: grand },
+    { href: 'portraits/host.html', title: 'Family Portraits', detail: 'Most likely to, and who said it', scene: gallery },
+  ])}
+    ${howTo}`;
+}
+
+/** Inside the folder. games: [{ mode, title, detail, art?, color?, edit?, href?, go? }], the first being the main one. */
+export function jeopardyScreen(games, { fileLoaded }) {
+  return `<p class="back"><a href="#">All games</a></p>
+    ${masthead('Jeopardy', 'Pick a game to play, or build your own.')}
+    ${posters([...games, { href: 'build.html?new', title: 'Build a game', detail: 'Write your own questions', go: 'Build', scene: blueprint }])}
     <div class="extras">
-      <a href="build.html">Make your own game</a>
       <details class="file">
         <summary>Play a game file saved on this device</summary>
         <p>The file stays on this device apart from what appears on screen.</p>
@@ -116,8 +142,5 @@ export function startScreen(games, { fileLoaded }) {
         <p id="bankstatus" role="status">${fileLoaded ? 'Game file loaded. Its poster is above.' : ''}</p>
       </details>
     </div>
-    <section aria-labelledby="howto">
-      <h2 id="howto">How to host</h2>
-      <ol class="itinerary">${STEPS.map(([title, text], i) => `<li><b>${i + 1}</b><div><h3>${title}</h3><p>${text}</p></div></li>`).join('')}</ol>
-    </section>`;
+    ${howTo}`;
 }

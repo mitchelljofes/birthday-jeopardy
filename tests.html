@@ -7,7 +7,7 @@
 <script type="module">
 import { apply, newGame, publicView, validateBank, clampWager, submissionKey } from './js/game.js';
 import { firebaseSync } from './js/sync.js';
-import { applyOptions, blankDraft, fromBank, optionRequest, readGame, toBank } from './js/draft.js';
+import { applyOptions, blankDraft, fromBank, optionRequest, readGame, toBank, DRAFT_KEY, deleteGame, listGames, saveGame } from './js/draft.js';
 import { roomArt } from './js/game.js';
 
 const results = [];
@@ -139,6 +139,17 @@ check('the AI request lists clues without options', /"id": "0-1"/.test(optionReq
 const filled = applyOptions(d, 'Sure! [{"id":"0-1","correct":"Tomato","wrong":["Leek","Kale","Yam"],"prompt":""},{"id":"9-9","correct":"x","wrong":["a","b","c"]}]');
 check('the AI reply fills the options', filled === 1 && toBank(d).bank.categories[0].clues[0].choices.join() === 'Tomato,Leek,Kale,Yam');
 check('a junk reply fills nothing', applyOptions(d, 'no list here') === 0);
+
+const box = new Map();
+const fake = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v) };
+fake.setItem(DRAFT_KEY, JSON.stringify({ title: 'Before folders' }));
+check('a game built earlier shows up in the folder', listGames(fake).length === 1 && listGames(fake)[0].draft.title === 'Before folders');
+saveGame('two', { title: 'Second' }, fake);
+saveGame('two', { title: 'Second, renamed' }, fake);
+check('a second game sits beside the first', listGames(fake).map((x) => x.draft.title).join() === 'Before folders,Second, renamed');
+deleteGame('first', fake);
+deleteGame('two', fake);
+check('deleted games stay deleted', listGames(fake).length === 0);
 
 const promptText = await (await fetch('ai-prompt.txt', { cache: 'no-store' })).text();
 const reply = `Here you go!\n\`\`\`json\n${promptText.slice(promptText.indexOf('{'), promptText.lastIndexOf('}') + 1)}\n\`\`\``;

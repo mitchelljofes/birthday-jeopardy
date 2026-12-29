@@ -1,20 +1,25 @@
-import { DRAFT_KEY, MAX_CATEGORIES, applyOptions, blankCategory, blankDraft, fromBank, optionRequest, readGame, toBank } from './draft.js';
+import { MAX_CATEGORIES, applyOptions, blankCategory, blankDraft, deleteGame, fromBank, listGames, optionRequest, readGame, saveGame, toBank } from './draft.js';
+import { randomId } from './game.js';
 import { $, banner, esc, picture, theme } from './common.js';
 
 const COLORS = [['#ff8a1f', 'Orange'], ['#ffd23f', 'Yellow'], ['#ff7aa8', 'Pink'], ['#5cc8ff', 'Sky blue'], ['#9be05c', 'Lime'], ['#c3a6ff', 'Lavender']];
 const DRAWINGS = [['art/space.svg', 'Space'], ['art/dice.svg', 'Dice'], ['art/fantasy.svg', 'Fantasy'], ['art/bricks.svg', 'Bricks'], ['art/controller.svg', 'Games'], ['art/clapper.svg', 'Movies']];
 const form = $('#form');
 
-let draft = load();
+// ?game=ID edits that game, ?new starts another, and neither opens the latest.
+const params = new URLSearchParams(location.search);
+const saved = listGames();
+const wanted = params.has('new') ? null : params.get('game') ?? saved.at(-1)?.id;
+const found = saved.find((game) => game.id === wanted);
+const gameId = found?.id ?? randomId();
+let draft = found?.draft ?? blankDraft();
 let armed = false;
-
-function load() {
-  try { return JSON.parse(localStorage.getItem(DRAFT_KEY)) || blankDraft(); } catch { return blankDraft(); }
-}
 
 function save() {
   try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    saveGame(gameId, draft);
+    // So a refresh comes back to this game rather than starting another.
+    history.replaceState(null, '', `?game=${gameId}`);
   } catch {
     banner('This browser could not save your game. Download the game file before leaving.');
   }
@@ -228,6 +233,16 @@ $('#clear').addEventListener('click', (event) => {
   armed = false;
   event.target.textContent = 'Start over';
   replaceDraft(blankDraft(), 'Started a new, empty game.');
+});
+
+$('#delete').addEventListener('click', (event) => {
+  if (event.target.textContent !== 'Tap again to delete it') {
+    event.target.textContent = 'Tap again to delete it';
+    setTimeout(() => { event.target.textContent = 'Delete this game'; }, 4000);
+    return;
+  }
+  deleteGame(gameId);
+  location.href = 'host.html#jeopardy';
 });
 
 // Fetched ahead of time: browsers only allow copying straight from a tap.
