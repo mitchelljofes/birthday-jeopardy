@@ -89,6 +89,10 @@ export function newGame(bank, { mode, code, players = {}, order = [] }, rand = M
 export const currentClue = (s) => (s.clue ? s.bank.categories[s.clue.c].clues[s.clue.r] : null);
 export const boardCleared = (s) => s.bank.categories.every((cat, c) => cat.clues.every((_, r) => s.used[`${c}-${r}`]));
 
+/** True once every player has picked from the choices on screen. */
+export const everyonePicked = (s, picks = {}) =>
+  s?.phase === 'choices' && s.order.length > 0 && s.order.every((id) => picks[id] != null);
+
 /** Where phones drop their picks, wagers and answers for the current step. */
 export function submissionKey(s) {
   if (s.phase === 'choices') return `ch-${s.roundId}`;

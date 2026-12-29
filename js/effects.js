@@ -1,8 +1,6 @@
-// A red glow round the edges and a buzzer for a wrong answer, and confetti,
-// balloons or applause, with sound, for a right one. Each result carries the time
+// A red glow round the edges for a wrong answer, and confetti, balloons or
+// applause emojis for a right one. Each result carries the time
 // the host judged it, so a refresh, a phone waking up or Undo never replays it.
-
-import { listenForSound, playSound } from './sounds.js';
 
 const PARTIES = ['confetti', 'balloons', 'applause'];
 const FRESH_MS = 8000;
@@ -18,14 +16,11 @@ export function cues(fx, who) {
   // With nobody right, every screen flashes so all get ready. Otherwise only those who missed.
   const flash = fx.wrong.length > 0 && (!fx.right.length || fx.wrong.includes(who));
   const won = fx.right.includes(who) || (who === 'tv' && fx.right.length > 0);
-  // One buzz from the TV and one from whoever missed, not from every phone at once.
-  const buzz = flash && (who === 'tv' || fx.wrong.includes(who));
-  return { flash, buzz, party: won ? PARTIES[(fx.parties - 1) % PARTIES.length] : null };
+  return { flash, party: won ? PARTIES[(fx.parties - 1) % PARTIES.length] : null };
 }
 
 /** Returns a function to call with the latest `fx` on every update. */
 export function effects(who, now) {
-  if (who !== 'host') listenForSound(who === 'tv'); // the host stays quiet
   let seen = null;
   return (fx) => {
     const at = fx?.at || 0;
@@ -33,9 +28,8 @@ export function effects(who, now) {
     if (!opening && at <= seen) return;
     seen = at;
     if (opening || now() - at > FRESH_MS) return;
-    const { flash, buzz, party } = cues(fx, who);
+    const { flash, party } = cues(fx, who);
     if (flash) layer('wrong');
-    if (buzz) playSound('buzzer');
     if (party) celebrate(party);
   };
 }
@@ -67,7 +61,6 @@ function scatter(sheet, count, piece) {
 const between = (low, high, unit) => `${(low + Math.random() * (high - low)).toFixed(2)}${unit}`;
 
 function celebrate(kind) {
-  playSound(kind);
   // Reduced motion gets a few emojis that fade in and out where they are.
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const text = { confetti: '🎉', balloons: '🎈', applause: '👏' }[kind];

@@ -215,8 +215,6 @@ img.art { border-radius: 1vh; }
 @keyframes fx-soft { 30%, 60% { opacity: .7; } }
 @media (prefers-reduced-motion: reduce) { .fx-wrong { animation: fx-soft 2s ease-in-out; } }
 
-.soundask { position: fixed; top: 1vh; left: 50%; translate: -50% 0; z-index: 11; }
-
 /* ---------- Game builder ---------- */
 .build main { max-width: 42rem; margin: 0 auto; padding: 1rem; }
 .build main > * + *, .build form > * + *, .panel > * + *, .clue > * + *, .build fieldset > * + * { margin-top: .8rem; }

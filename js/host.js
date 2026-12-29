@@ -1,4 +1,4 @@
-import { apply, boardCleared, clampWager, currentClue, newGame, publicView, roomArt, roomCode, submissionKey, validateBank, wagerMax } from './game.js';
+import { apply, boardCleared, clampWager, currentClue, everyonePicked, newGame, publicView, roomArt, roomCode, submissionKey, validateBank, wagerMax } from './game.js';
 import { listGames, toBank } from './draft.js';
 import { safeImage } from './face.js';
 import { effects } from './effects.js';
@@ -8,6 +8,7 @@ import { connect } from './sync.js';
 import { $, banner, esc, money, paint, practiceNotice, problem, signed, theme } from './common.js';
 
 const SAVE_KEY = 'bj-host';
+const REVEAL_DELAY_MS = 3000;
 const main = $('#main');
 const tools = $('#tools');
 
@@ -17,6 +18,7 @@ let remote = { buzz: {}, inbox: {} };
 let published = '';
 let stopListening = [];
 let ddDraft = '';
+let autoReveal = { round: null, at: 0 };
 let confirming = null;
 let localBank = null;
 const react = effects('host', () => sync.now());
@@ -234,9 +236,14 @@ function phaseScreen() {
           ? actions(act('Show choices', 'showChoices'), act('Reveal answer, no points', 'reveal', 'quietly'))
           : actions(act('Reveal answer, no points', 'reveal'))}`;
     }
-    case 'choices':
-      return `${card}<p class="step">${count} of ${total} have picked.</p>
+    case 'choices': {
+      const at = revealAt();
+      const status = at
+        ? `Everyone has picked. Showing the answer in <span class="countdown" data-ends="${at}"></span>.`
+        : `${count} of ${total} have picked.`;
+      return `${card}<p class="step">${status}</p>
         ${actions(act('Reveal answer and score', 'scoreChoices'))}`;
+    }
     case 'reveal': {
       const results = s.outcome.length
         ? s.outcome.map((o) => `${name(o.id)} ${signed(o.delta)}`).join(', ')
@@ -329,6 +336,27 @@ function autoOpen() {
   if (state?.phase === 'clue' && sync.now() >= (state.opensAt || 0)) dispatch({ type: 'openBuzzers' });
 }
 
+/** When the choices will reveal themselves, or 0 while the host or a pick is awaited. */
+function revealAt() {
+  if (state?.phase !== 'choices' || !everyonePicked(state, live().submissions)) {
+    if (autoReveal.at) autoReveal = { round: null, at: 0 };
+    return 0;
+  }
+  if (autoReveal.round !== state.roundId) autoReveal = { round: state.roundId, at: sync.now() + REVEAL_DELAY_MS };
+  return autoReveal.at;
+}
+
+function scoreChoices() {
+  // Once scored, Undo leaves the choices up until the host taps the button.
+  autoReveal = { round: state.roundId, at: 0 };
+  dispatch({ type: 'scoreChoices', picks: live().submissions, now: sync.now() });
+}
+
+function autoScore() {
+  const at = revealAt();
+  if (at && sync.now() >= at) scoreChoices();
+}
+
 function tick() {
   const countdown = $('.countdown');
   if (countdown) countdown.textContent = Math.max(1, Math.ceil((countdown.dataset.ends - sync.now()) / 1000));
@@ -392,7 +420,7 @@ document.addEventListener('click', (event) => {
       sync.set(`rooms/${state.code}/players/${id}`, null);
       return dispatch({ type, id });
     case 'ddShow': return dispatch({ type, wager: $('#ddwager').value });
-    case 'scoreChoices': return dispatch({ type, picks: live().submissions, now: sync.now() });
+    case 'scoreChoices': return scoreChoices();
     case 'finalClue': return dispatch({ type, wagers: live().submissions, now: sync.now() });
     case 'lockAnswers': return dispatch({ type, answers: live().submissions });
     default:
@@ -434,7 +462,7 @@ try {
   if (sync.practice) practiceNotice();
   if (state) { publish(); listen(); }
   render();
-  setInterval(() => { autoOpen(); tick(); }, 200);
+  setInterval(() => { autoOpen(); autoScore(); tick(); }, 200);
 } catch (error) {
   problem(error);
 }
