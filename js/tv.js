@@ -56,6 +56,8 @@ function clueScreen() {
     below = view.buzzedBy
       ? `<p class="shout buzzer">${avatar(view.buzzedBy)}<span>${name(view.buzzedBy)}</span>${view.answerBy ? `<b class="clock" data-ends="${view.answerBy}"></b>` : ''}</p>`
       : '<p class="sub">Buzz in now</p>';
+    const next = (view.behind || []).slice(0, 2).map((id, i) => `<span>${['2nd', '3rd'][i]} <b>${name(id)}</b></span>`).join('');
+    if (next) below += `<p class="sub behind">${next}</p>`;
   }
   if (view.phase === 'dd_clue') below = `<p class="sub">${name(view.picker)} wagered ${view.wager}</p>`;
   if (clue.choices) {

@@ -378,6 +378,12 @@ export function publicView(s, live = {}) {
       if (s.players[id] && !s.locked[id]) {
         view.buzzedBy = id;
         if (live.buzz.at > 0) view.answerBy = live.buzz.at + ANSWER_SECONDS * 1000;
+        // Everyone else who tapped, quickest first. It changes nothing about who answers.
+        const behind = Object.entries(live.line || {})
+          .filter(([other, at]) => other !== id && s.players[other] && !s.locked[other] && at > 0)
+          .sort((a, b) => a[1] - b[1])
+          .map(([other]) => other);
+        if (behind.length) view.behind = behind;
       }
       view.outcome = s.outcome;
     }

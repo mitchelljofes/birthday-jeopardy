@@ -166,8 +166,13 @@ function screen() {
       if (view.locked.includes(me.id)) return buzzer('You\'re out on this clue', false);
       if (view.buzzedBy === me.id) return message('You buzzed first', 'Say your answer out loud.')
         + (view.answerBy ? `<p class="clock" data-ends="${view.answerBy}"></p>` : '');
-      if (view.buzzedBy) return buzzer(`${name(view.buzzedBy)} buzzed first`, false);
-      return buzzer('Tap if you know it', true);
+      {
+        const tapped = !!recall(`bz-${view.roundId}`);
+        if (!view.buzzedBy) return buzzer('Tap if you know it', !tapped);
+        const place = (view.behind || []).indexOf(me.id);
+        const mine = place < 0 ? (tapped ? '' : ' Tap to get in line.') : ` You're ${['2nd', '3rd'][place] ?? 'in line'}.`;
+        return buzzer(`${name(view.buzzedBy)} buzzed first.${mine}`, !tapped && place < 0);
+      }
     case 'choices': {
       const picked = recall(`ch-${view.roundId}`);
       return `${clue.choicePrompt ? `<p>${esc(clue.choicePrompt)}</p>` : '<p>Pick one. Right answers get half points.</p>'}
@@ -264,7 +269,12 @@ stage.addEventListener('click', async (event) => {
   if (target.id === 'buzz') {
     target.disabled = true;
     navigator.vibrate?.(60);
-    await sync.claim(`rooms/${code}/buzz/${view.roundId}`, { at: sync.now(), pid: me.id });
+    const at = sync.now();
+    const round = view.roundId;
+    remember(`bz-${round}`, true);
+    // Every tap is timed for 2nd and 3rd place; only the first one claims the buzz.
+    submit(`bz-${round}`, at);
+    await sync.claim(`rooms/${code}/buzz/${round}`, { at, pid: me.id });
   }
   if (target.dataset.choice !== undefined) {
     const key = `ch-${view.roundId}`;

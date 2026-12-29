@@ -38,6 +38,7 @@ function save() {
 const live = () => ({
   buzz: remote.buzz?.[state.roundId],
   submissions: remote.inbox?.[submissionKey(state)] || {},
+  line: remote.inbox?.[`bz-${state.roundId}`] || {},
 });
 
 function publish() {
@@ -226,9 +227,10 @@ function phaseScreen() {
       const open = s.phase === 'buzzing';
       const id = data.buzz?.pid;
       if (open && s.players[id] && !s.locked[id]) {
-        const { answerBy } = publicView(s, data);
+        const { answerBy, behind = [] } = publicView(s, data);
+        const next = behind.slice(0, 2).map((other, i) => `${['2nd', '3rd'][i]}: ${name(other)}`).join(', ');
         const left = answerBy ? ` <span class="clock" data-ends="${answerBy}"></span>` : '';
-        return `${card}<p class="step buzzed">${name(id)} buzzed first.${left}</p>
+        return `${card}<p class="step buzzed">${name(id)} buzzed first.${left}</p>${next ? `<p class="step">${next}</p>` : ''}
           ${actions(act('Right', 'judge', 'right', { id, right: 1 }), act('Wrong', 'judge', 'wrong', { id, right: 0 }))}`;
       }
       const out = Object.keys(s.locked).map(name).join(', ');

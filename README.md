@@ -62,6 +62,7 @@ Open the host page and choose **Test game**. Join with at least two phones and c
 - [ ] Phones join with the room code, or by pointing the camera at the code on the TV
 - [ ] Only the first buzz counts, and whoever buzzed gets a ten second countdown
       (the host still decides whether a late answer counts)
+- [ ] Anyone else who taps afterwards shows as 2nd or 3rd
 - [ ] Final Jeopardy plays thinking music, if you pressed **Click for thinking
       music** on the TV
 - [ ] Buzzers open by themselves a few seconds after a clue appears, and the
