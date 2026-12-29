@@ -60,4 +60,4 @@ About the format:
 - List each category's clues from easiest to hardest. The point values come from that order.
 - "art" is a single emoji for the category.
 - "color" is the highlight color: #ff8a1f orange, #ffd23f yellow, #ff7aa8 pink, #5cc8ff sky blue, #9be05c lime or #c3a6ff lavender.
-- Add "bonus": true only where the host could reward the most creative answer.
+- Add "bonus": true only where the host should be reminded to reward the most creative answer.

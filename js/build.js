@@ -61,7 +61,7 @@ function clueRow(c, r) {
     ${field('Clue', `${base}.clue`, { area: true, max: 300 })}
     ${field('Answer', `${base}.answer`)}
     ${field('What you will talk about (only you see this)', `${base}.talk`)}
-    <label class="check"><input type="checkbox" data-path="${base}.bonus" ${row.bonus ? 'checked' : ''}> Offer a bonus for the most creative answer</label>
+    <label class="check"><input type="checkbox" data-path="${base}.bonus" ${row.bonus ? 'checked' : ''}> Remind me to reward the most creative answer</label>
     <fieldset><legend>Multiple choice, used if nobody buzzes (optional)</legend>
       ${field('Right option', `${base}.right`, { hint: 'Leave empty to use the answer' })}
       ${[0, 1, 2].map((n) => field(`Wrong option ${n + 1}`, `${base}.wrong.${n}`)).join('')}

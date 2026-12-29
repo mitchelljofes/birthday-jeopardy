@@ -133,6 +133,15 @@ function clueCard(clue, category) {
   </article>`;
 }
 
+function brownies(clue) {
+  const points = state.bank.bonusPoints || 50;
+  const buttons = state.order.map((id) => (state.brownies?.[id]
+    ? `<button type="button" class="btn small" disabled>${name(id)} got ${points}</button>`
+    : act(name(id), 'bonus', 'small', { id }))).join('');
+  const hint = clue?.bonus ? ' This question asks for the most creative answer.' : '';
+  return `<div class="bonus"><p><b>Brownie points</b> (+${points}), if you like.${hint}</p>${buttons}</div>`;
+}
+
 function playerList() {
   if (!state.order.length) return '<p class="quiet">No phones have joined yet.</p>';
   const chip = (id) => {
@@ -217,10 +226,7 @@ function phaseScreen() {
       const results = s.outcome.length
         ? s.outcome.map((o) => `${name(o.id)} ${signed(o.delta)}`).join(', ')
         : 'No points this time.';
-      const bonus = clue.bonus && !s.bonusGiven
-        ? `<div class="bonus"><p>Creative pick bonus (+${s.bank.bonusPoints || 50})</p>${s.order.map((id) => act(name(id), 'bonus', 'small', { id })).join('')}</div>`
-        : '';
-      return `${card}<p class="step">${results}</p>${bonus}${actions(act('Back to the board', 'board'))}`;
+      return `${card}<p class="step">${results}</p>${brownies(clue)}${actions(act('Back to the board', 'board'))}`;
     }
     case 'dd_wager': {
       const sent = data.submissions[s.picker];
@@ -258,6 +264,7 @@ function phaseScreen() {
       return `<article class="card"><p class="answer">${esc(s.bank.final.answer)}</p>
           ${s.bank.final.talk ? `<p class="talk">${esc(s.bank.final.talk)}</p>` : ''}</article>
         <p class="step">The correct answer is on the TV.</p>
+        ${brownies()}
         ${actions(act('Announce the winner', 'finish'))}`;
     case 'done': {
       const ranked = [...s.order].sort((a, b) => s.scores[b] - s.scores[a]);

@@ -78,7 +78,7 @@ export function newGame(bank, { mode, code, players = {}, order = [] }, rand = M
     wager: null,
     choiceOrder: null,
     outcome: [],
-    bonusGiven: false,
+    brownies: {},
     final: null,
     history: [],
   };
@@ -129,7 +129,7 @@ const actions = {
     s.outcome = [];
     s.wager = null;
     s.choiceOrder = null;
-    s.bonusGiven = false;
+    s.brownies = {};
     s.roundId = randomId(rand);
     if (key === s.dd) s.phase = 'dd_wager';
     else countdown(s, now);
@@ -192,10 +192,11 @@ const actions = {
     s.wager = clampWager(wager, s.scores[s.picker]);
     s.phase = 'dd_clue';
   },
+  // Brownie points: the host's to hand out after any question, once per player each time.
   bonus(s, { id }) {
-    if (!s.players[id] || s.phase !== 'reveal' || !currentClue(s).bonus || s.bonusGiven) return false;
+    if (!s.players[id] || !['reveal', 'final_correct'].includes(s.phase) || s.brownies?.[id]) return false;
     addScore(s, id, s.bank.bonusPoints || 50);
-    s.bonusGiven = true;
+    s.brownies = { ...s.brownies, [id]: true };
   },
   adjust(s, { id, delta }) {
     if (!s.players[id]) return false;
@@ -204,6 +205,7 @@ const actions = {
   startFinal(s, _a, rand) {
     if (s.phase !== 'board') return false;
     s.final = { id: randomId(rand), wagers: {}, answers: {}, results: {}, order: [], idx: 0, shown: false, endsAt: 0 };
+    s.brownies = {};
     s.phase = 'final_wager';
   },
   finalClue(s, { wagers = {}, now }) {

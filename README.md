@@ -102,7 +102,7 @@ Mitch's game is `questions.json`; edit it on GitHub. The top of the file sets th
 | `talk` | Your talking point (host screen only) |
 | `choices` | Four options for "Show choices", **correct one first**. Leave out for none |
 | `choicePrompt` | Optional question shown above the choices |
-| `bonus` | `true` adds the creative-pick bonus buttons |
+| `bonus` | `true` reminds the host to reward the most creative answer (brownie points can be given after any question) |
 
 Each category's `art` is a picture path. To use your own, upload an image to the
 `art` folder and change the path. Anything uploaded here is public.

@@ -72,7 +72,10 @@ go({ type: 'scoreChoices', picks: { a: right, b: (right + 1) % 4 } });
 check('choice scoring: half for right, nothing lost for wrong', s.scores.a === -150 && s.scores.b === 200 && s.scores.c === 0);
 go({ type: 'bonus', id: 'c' });
 go({ type: 'bonus', id: 'c' });
-check('creative bonus is +50, once', s.scores.c === 50);
+check('brownie points are +50, once per player per question', s.scores.c === 50);
+go({ type: 'bonus', id: 'b' });
+check('more than one player can get them, on any question', s.scores.b === 250);
+go({ type: 'undo' });
 go({ type: 'board' });
 
 go({ type: 'setPicker', id: 'c' });
@@ -104,6 +107,7 @@ for (const ok of [true, false, true]) {
 }
 check('final wagers applied', s.scores.a === 350 && s.scores.b === 63 && s.scores.c === 550);
 check('correct answer then winner', s.phase === 'final_correct' && publicView(s).final.answer === 'The blue whale');
+check('brownie points can follow the final', apply(s, { type: 'bonus', id: 'b' }).scores.b === 113);
 go({ type: 'finish' });
 check('winner named', publicView(s).winners.join('') === 'c');
 check('state survives save and reload', JSON.stringify(publicView(JSON.parse(JSON.stringify(s)))) === JSON.stringify(publicView(s)));
