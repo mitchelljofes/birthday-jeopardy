@@ -2,6 +2,7 @@
 import { connect } from '../js/sync.js';
 import { $, esc, paint, parseState, practiceNotice, problem, roomFromURL } from '../js/common.js';
 import { effects } from '../js/effects.js';
+import { keepAwake } from '../js/awake.js';
 import { card, face } from './common.js';
 
 const stage = $('#stage');
@@ -67,6 +68,7 @@ function render() {
   if (!view) return;
   $('#room').textContent = view.code;
   react(view.fx);
+  keepAwake();
   paint(stage, screen());
   strip.hidden = view.phase === 'cards';
   paint(strip, view.players.map((p) => {

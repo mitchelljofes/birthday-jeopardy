@@ -2,6 +2,7 @@
 import { connect } from './sync.js';
 import { safeImage } from './face.js';
 import { effects } from './effects.js';
+import { keepAwake } from './awake.js';
 import { $, esc, money, paint, parseState, picture, practiceNotice, problem, roomFromURL, signed, theme } from './common.js';
 
 const stage = $('#stage');
@@ -157,6 +158,7 @@ try {
   if (!code) {
     askForCode('Enter the room code from the host screen');
   } else {
+    keepAwake();
     sync.on(`rooms/${code}/state`, (text) => {
       const next = parseState(text);
       // Another game is using this room, so hand the TV over to its screen.

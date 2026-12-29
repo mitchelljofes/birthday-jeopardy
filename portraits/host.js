@@ -4,6 +4,7 @@ import { connect } from '../js/sync.js';
 import { $, banner, esc, paint, practiceNotice, problem } from '../js/common.js';
 import { roomCode } from '../js/game.js';
 import { effects } from '../js/effects.js';
+import { keepAwake } from '../js/awake.js';
 import { card, face } from './common.js';
 import { another, apply, BANK_PATH, draw, familyPrompts, LEVELS, MIN_PLAYERS, newNight, portraits, publicView, submissionKey, withFamily } from './rules.js';
 
@@ -239,6 +240,7 @@ function render() {
     return;
   }
   react(state.fx);
+  keepAwake();
   const typing = document.activeElement?.id === 'owntext';
   // Do not redraw under someone's thumbs while they write their own prompt.
   if (!(typing && state.phase === 'pick')) paint(main, phaseScreen());

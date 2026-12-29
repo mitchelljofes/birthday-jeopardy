@@ -4,6 +4,7 @@ import { $, esc, money, paint, parseState, practiceNotice, problem, roomFromURL,
 import { randomId, wagerMax } from './game.js';
 import { safeImage, squarePhoto, trimmedSignature } from './face.js';
 import { effects } from './effects.js';
+import { keepAwake } from './awake.js';
 
 const top = $('#who');
 const stage = $('#stage');
@@ -74,6 +75,7 @@ function enter(room, player) {
   editing = false;
   face = {};
   react = effects(me.id, () => sync.now());
+  keepAwake();
   note.textContent = '';
   sync.get(`rooms/${code}/players/${me.id}`).then((record) => {
     face = { ...onlyPictures(record), ...face };

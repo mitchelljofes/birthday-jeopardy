@@ -4,6 +4,7 @@ import { $, esc, paint, parseState, practiceNotice, problem, roomFromURL } from 
 import { randomId } from '../js/game.js';
 import { card, face } from './common.js';
 import { effects } from '../js/effects.js';
+import { keepAwake } from '../js/awake.js';
 import { editor, fillEditor, keepFace, listenForFace, pictures, savedFace } from './editor.js';
 import { ANSWER_LIMIT, BANK_PATH, LEVELS, tidyPrompt } from './rules.js';
 
@@ -71,6 +72,7 @@ function enter(room, player) {
   joinedSeen = false;
   editing = false;
   react = effects(me.id, () => sync.now());
+  keepAwake();
   note.textContent = '';
   stops.forEach((stop) => stop());
   stops = [
