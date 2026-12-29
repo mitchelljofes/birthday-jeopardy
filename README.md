@@ -9,13 +9,12 @@ Started as Mitch's birthday game. Anyone in the family can make and host their o
 | Host | https://mitchelljofes.github.io/birthday-jeopardy/host.html | Whoever runs the game |
 | Game builder | https://mitchelljofes.github.io/birthday-jeopardy/build.html | Anyone making a game |
 
-The site is already online. Until you finish step 1 it runs in **practice mode**
-(orange bar at the top): tabs on one computer can play each other, but phones
-cannot join.
+The site is online and connected to the Firebase project **Bowen-Jeopardy**, so
+phones anywhere can join.
 
 ## Make your own game
 
-No code, GitHub account or setup needed, once step 1 below has been done.
+No code, GitHub account or setup needed.
 
 **Easiest way:** open the game builder, choose **Copy the prompt**, and paste it
 into Claude or another AI chat. It drafts the game with you; paste the finished
@@ -35,7 +34,9 @@ use **Download game file**, send it to yourself, and on the other device use
 **Play a game file saved on this device**. The builder keeps one game at a time,
 so download it before starting another.
 
-## 1. Connect the free Firebase database (about 10 minutes, once)
+## 1. Firebase database (already set up)
+
+These steps are only for connecting a different Firebase project.
 
 1. Go to https://console.firebase.google.com and sign in with a Google account.
 2. **Create a project**. Any name. You can turn Google Analytics off.
