@@ -60,7 +60,10 @@ Wait a minute or two, reload the site, and the orange bar should be gone.
 Open the host page and choose **Test game**. Join with at least two phones and check:
 
 - [ ] Phones join with the room code
-- [ ] Only the first buzz counts
+- [ ] Only the first buzz counts, and whoever buzzed gets a ten second countdown
+      (the host still decides whether a late answer counts)
+- [ ] Final Jeopardy plays thinking music, if you pressed **Click for thinking
+      music** on the TV
 - [ ] Buzzers open by themselves a few seconds after a clue appears, and the
       question blurs on the TV when someone buzzes
 - [ ] A wrong answer subtracts points, glows red round every screen, and reopens

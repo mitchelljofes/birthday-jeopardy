@@ -3,6 +3,7 @@ import { connect } from './sync.js';
 import { safeImage } from './face.js';
 import { effects } from './effects.js';
 import { keepAwake } from './awake.js';
+import { musicPlayer } from './music.js';
 import { $, esc, money, paint, parseState, picture, practiceNotice, problem, roomFromURL, signed, theme } from './common.js';
 
 const stage = $('#stage');
@@ -52,7 +53,7 @@ function clueScreen() {
   if (view.phase === 'clue') below = `<p class="sub">Buzzers open in <b class="countdown" data-ends="${view.opensAt}"></b></p>`;
   if (view.phase === 'buzzing') {
     below = view.buzzedBy
-      ? `<p class="shout buzzer">${avatar(view.buzzedBy)}<span>${name(view.buzzedBy)}</span></p>`
+      ? `<p class="shout buzzer">${avatar(view.buzzedBy)}<span>${name(view.buzzedBy)}</span>${view.answerBy ? `<b class="clock" data-ends="${view.answerBy}"></b>` : ''}</p>`
       : '<p class="sub">Buzz in now</p>';
   }
   if (view.phase === 'dd_clue') below = `<p class="sub">${name(view.picker)} wagered ${view.wager}</p>`;
@@ -119,6 +120,23 @@ function scoreStrip() {
   }).join('');
 }
 
+// Final Jeopardy thinking music, only once someone at the TV asks for it.
+const music = musicPlayer();
+const musicButton = document.createElement('button');
+musicButton.type = 'button';
+musicButton.className = 'btn small musicask';
+musicButton.hidden = true;
+document.body.append(musicButton);
+musicButton.addEventListener('click', () => { music.toggle(); render(); });
+
+function soundtrack() {
+  const thinking = view.phase === 'final_answer';
+  if (thinking) music.play(view.final.endsAt, sync.now());
+  else music.stop();
+  musicButton.hidden = !music.available || !['lobby', 'final_wager', 'final_answer'].includes(view.phase) || (thinking && music.on);
+  musicButton.textContent = music.on ? '🎵 Thinking music is on. Click to turn off' : '🎵 Click for thinking music';
+}
+
 function render() {
   if (!view) return;
   $('#room').textContent = view.code;
@@ -128,6 +146,7 @@ function render() {
   react(view.fx);
   paint(stage, screen());
   paint(scores, scoreStrip());
+  soundtrack();
   tick();
 }
 

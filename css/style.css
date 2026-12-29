@@ -262,6 +262,9 @@ label.btn input.offscreen { position: absolute; inset: 0 auto auto 0; opacity: 0
 #scores li.buzzed .sign { filter: invert(1); }
 .bigbrick .buzzer { display: flex; align-items: center; gap: 1.5vw; }
 .buzzer .avatar { width: 13vh; height: 13vh; }
+.buzzer .clock, .step .clock { font-size: 1em; color: inherit; }
+.buzzer .clock { border-left: .5vh solid; padding-left: 1.5vw; }
+.musicask { position: fixed; top: 1vh; left: 50%; translate: -50% 0; z-index: 11; }
 .entry .avatar { width: 9vh; height: 9vh; vertical-align: middle; margin-right: 1vw; }
 .entry .sign { height: 7vh; max-width: 30vw; vertical-align: middle; }
 .winners { display: flex; flex-wrap: wrap; justify-content: center; gap: 4vw; }

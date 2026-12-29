@@ -6,6 +6,8 @@ import { stamp } from './effects.js';
 export const FINAL_SECONDS = 30;
 // Buzzers open by themselves this long after a clue appears, so it can be read out.
 export const BUZZ_DELAY_SECONDS = 4;
+// How long whoever buzzed has to answer. The host still decides what counts.
+const ANSWER_SECONDS = 10;
 const HISTORY_LIMIT = 30;
 
 export const randomId = (rand = Math.random) => rand().toString(36).slice(2, 10) || 'x';
@@ -373,7 +375,10 @@ export function publicView(s, live = {}) {
     if (s.phase === 'clue') view.opensAt = s.opensAt;
     if (s.phase === 'buzzing') {
       const id = live.buzz?.pid;
-      if (s.players[id] && !s.locked[id]) view.buzzedBy = id;
+      if (s.players[id] && !s.locked[id]) {
+        view.buzzedBy = id;
+        if (live.buzz.at > 0) view.answerBy = live.buzz.at + ANSWER_SECONDS * 1000;
+      }
       view.outcome = s.outcome;
     }
     if (s.phase === 'dd_wager') view.wagerMax = wagerMax(s.scores[s.picker]);

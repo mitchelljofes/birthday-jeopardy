@@ -164,7 +164,8 @@ function screen() {
       return buzzer(`Get ready. Buzzers open in <b class="countdown" data-ends="${view.opensAt}"></b>`, false);
     case 'buzzing':
       if (view.locked.includes(me.id)) return buzzer('You\'re out on this clue', false);
-      if (view.buzzedBy === me.id) return message('You buzzed first', 'Say your answer out loud.');
+      if (view.buzzedBy === me.id) return message('You buzzed first', 'Say your answer out loud.')
+        + (view.answerBy ? `<p class="clock" data-ends="${view.answerBy}"></p>` : '');
       if (view.buzzedBy) return buzzer(`${name(view.buzzedBy)} buzzed first`, false);
       return buzzer('Tap if you know it', true);
     case 'choices': {
@@ -263,7 +264,7 @@ stage.addEventListener('click', async (event) => {
   if (target.id === 'buzz') {
     target.disabled = true;
     navigator.vibrate?.(60);
-    await sync.claim(`rooms/${code}/buzz/${view.roundId}`, { pid: me.id });
+    await sync.claim(`rooms/${code}/buzz/${view.roundId}`, { at: sync.now(), pid: me.id });
   }
   if (target.dataset.choice !== undefined) {
     const key = `ch-${view.roundId}`;

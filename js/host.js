@@ -226,7 +226,9 @@ function phaseScreen() {
       const open = s.phase === 'buzzing';
       const id = data.buzz?.pid;
       if (open && s.players[id] && !s.locked[id]) {
-        return `${card}<p class="step buzzed">${name(id)} buzzed first.</p>
+        const { answerBy } = publicView(s, data);
+        const left = answerBy ? ` <span class="clock" data-ends="${answerBy}"></span>` : '';
+        return `${card}<p class="step buzzed">${name(id)} buzzed first.${left}</p>
           ${actions(act('Right', 'judge', 'right', { id, right: 1 }), act('Wrong', 'judge', 'wrong', { id, right: 0 }))}`;
       }
       const out = Object.keys(s.locked).map(name).join(', ');

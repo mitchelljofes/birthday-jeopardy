@@ -11,6 +11,7 @@ import { applyOptions, blankDraft, fromBank, optionRequest, readGame, toBank, DR
 import { roomArt } from './js/game.js';
 import { cues, effects, stamp } from './js/effects.js';
 import { keepAwake } from './js/awake.js';
+import { musicPlayer, tune } from './js/music.js';
 
 const results = [];
 const check = (label, ok) => results.push([ok, label]);
@@ -233,6 +234,37 @@ check('it asks again when the phone comes back', asked === 2);
 const refuses = { wakeLock: { request: async () => { throw new Error('battery saver'); } } };
 await keepAwake(refuses, page);
 check('a refusal or an old phone does no harm', keepAwake({}, page) === undefined);
+
+// Time to answer after a buzz.
+let q = newGame(test, { mode: 'test', code: 'ABCD' });
+for (const a of [{ type: 'players', players: { a: { name: 'Ann' } } }, { type: 'start' }]) q = apply(q, a);
+q.dd = '2-2';
+q = apply(apply(q, { type: 'open', c: 0, r: 0, now: 1000 }), { type: 'openBuzzers' });
+check('a buzz starts ten seconds to answer', publicView(q, { buzz: { pid: 'a', at: 7000 } }).answerBy === 17000);
+check('no countdown before a buzz, or for a buzz with no time on it', publicView(q).answerBy === undefined && publicView(q, { buzz: { pid: 'a' } }).answerBy === undefined);
+
+// Thinking music.
+const song = tune(8000);
+check('the thinking music lasts the 30 seconds and never clips', song.length === 240000 && song.every((v) => Math.abs(v) <= 0.41));
+const starts = [];
+let stops = 0;
+class Speakers {
+  sampleRate = 3000;
+  resume() {}
+  createBuffer() { return { copyToChannel() {} }; }
+  createBufferSource() { return { connect() {}, start: (_when, from) => starts.push(from), stop: () => { stops += 1; } }; }
+}
+const music = musicPlayer({ AudioContext: Speakers });
+music.play(40000, 10000);
+check('no music until someone turns it on', starts.length === 0);
+music.toggle();
+music.play(40000, 20000);
+music.play(40000, 21000);
+check('turned on late it joins at the right place, once', starts.join() === '10');
+music.stop();
+music.play(90000, 60000);
+music.toggle();
+check('it stops when told to or turned off', starts.join() === '10,0' && stops === 2);
 
 const failed = results.filter(([ok]) => !ok).length;
 document.querySelector('#summary').textContent = failed ? `${failed} of ${results.length} checks FAILED` : `All ${results.length} checks passed`;
