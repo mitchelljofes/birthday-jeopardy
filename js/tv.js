@@ -4,6 +4,7 @@ import { safeImage } from './face.js';
 import { effects } from './effects.js';
 import { keepAwake } from './awake.js';
 import { musicPlayer } from './music.js';
+import { qrSvg } from './qr.js';
 import { $, esc, money, paint, parseState, picture, practiceNotice, problem, roomFromURL, signed, theme } from './common.js';
 
 const stage = $('#stage');
@@ -94,8 +95,11 @@ function screen() {
     case 'lobby':
       return brick(4, `<p class="where">${esc(view.title)}</p>
         <div class="gallery">${view.board.map((cat) => art(cat.art)).join('')}</div>
-        <p class="sub">On your phone, go to <b>${esc(new URL('./', location.href).href.replace(/^https?:\/\//, ''))}</b></p>
-        <p class="roomcode">${view.code}</p>
+        <div class="joinrow">
+          <figure class="qr">${qrSvg(new URL(`./?room=${view.code}`, location.href).href)}<figcaption>Scan to join</figcaption></figure>
+          <div><p class="sub">or go to <b>${esc(new URL('./', location.href).href.replace(/^https?:\/\//, ''))}</b></p>
+          <p class="roomcode">${view.code}</p></div>
+        </div>
         <p class="sub">${view.players.length ? view.players.map((p) => esc(p.name)).join(', ') : 'Waiting for players'}</p>`);
     case 'board':
       return board();

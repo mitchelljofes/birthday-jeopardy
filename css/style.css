@@ -143,6 +143,10 @@ img.art { border-radius: 1vh; }
 .bigbrick .shout { font-size: min(10vh, 7vw); line-height: 1.05; overflow-wrap: anywhere; }
 .bigbrick input { font: 400 9vh var(--display); width: 6em; text-align: center; text-transform: uppercase; }
 .roomcode { font-size: min(22vh, 18vw); line-height: 1; letter-spacing: .1em; }
+.joinrow { display: flex; justify-content: center; align-items: center; gap: 4vw; }
+.joinrow .roomcode { font-size: min(20vh, 12vw); }
+.qr { font-size: 3.6vh; font-weight: 700; }
+.qr svg { display: block; width: min(34vh, 28vw); height: auto; border-radius: 1vh; margin-bottom: .5vh; }
 .solution { font: 400 min(6vh, 4vw)/1.15 var(--display); background: var(--white); color: #111b2e; border-radius: 1vh; padding: 1vh 3vw; }
 .solution:empty { display: none; }
 .options { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2vh 1vw; width: min(100%, 70em); counter-reset: option; }

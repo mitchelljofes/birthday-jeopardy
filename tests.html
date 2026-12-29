@@ -12,6 +12,7 @@ import { roomArt } from './js/game.js';
 import { cues, effects, stamp } from './js/effects.js';
 import { keepAwake } from './js/awake.js';
 import { musicPlayer, tune } from './js/music.js';
+import { checkBytes, qrMatrix, qrSvg } from './js/qr.js';
 
 const results = [];
 const check = (label, ok) => results.push([ok, label]);
@@ -265,6 +266,15 @@ music.stop();
 music.play(90000, 60000);
 music.toggle();
 check('it stops when told to or turned off', starts.join() === '10,0' && stops === 2);
+
+// The QR code on the TV. The check bytes below are the published worked example.
+check('QR error correction matches the worked example', checkBytes([32, 91, 11, 120, 209, 114, 220, 77, 67, 64, 236, 17, 236, 17, 236, 17], 10).join() === '196,35,39,119,235,215,231,226,93,23');
+const link = 'https://mitchelljofes.github.io/birthday-jeopardy/?room=BCDF';
+const qr = qrMatrix(link);
+const formats = ['101010000010010', '101000100100101', '101111001111100', '101101101001011', '100010111111001', '100000011001110', '100111110010111', '100101010100000'];
+const beside = [[8, 0], [8, 1], [8, 2], [8, 3], [8, 4], [8, 5], [8, 7], [8, 8], [7, 8], [5, 8], [4, 8], [3, 8], [2, 8], [1, 8], [0, 8]].map(([r, c]) => Number(qr[r][c])).join('');
+check('the join link makes a 33-square code with a standard format mark', qr.length === 33 && qr.every((row) => row.length === 33) && formats.includes(beside));
+check('the code is drawn with the white border scanners need', qrSvg(link).includes('viewBox="0 0 41 41"'));
 
 const failed = results.filter(([ok]) => !ok).length;
 document.querySelector('#summary').textContent = failed ? `${failed} of ${results.length} checks FAILED` : `All ${results.length} checks passed`;

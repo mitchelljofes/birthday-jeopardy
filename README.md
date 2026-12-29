@@ -59,7 +59,7 @@ Wait a minute or two, reload the site, and the orange bar should be gone.
 
 Open the host page and choose **Test game**. Join with at least two phones and check:
 
-- [ ] Phones join with the room code
+- [ ] Phones join with the room code, or by pointing the camera at the code on the TV
 - [ ] Only the first buzz counts, and whoever buzzed gets a ten second countdown
       (the host still decides whether a late answer counts)
 - [ ] Final Jeopardy plays thinking music, if you pressed **Click for thinking
