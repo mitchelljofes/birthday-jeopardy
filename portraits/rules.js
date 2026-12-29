@@ -15,7 +15,9 @@ export const newNight = (code, rand = Math.random) => ({
   order: [],
   roundId: randomId(rand),
   prompt: null,
-  used: [],
+  plan: [],     // rounds still to play, next first
+  used: [],     // prompts already played or swapped away
+  asked: 0,
   likely: [],   // results of finished "most likely to" rounds
   quotes: [],   // answers that have been unmasked
   points: {},   // right guesses
@@ -36,6 +38,27 @@ export const tidyPrompt = (kind, text) => {
 export function submissionKey(s) {
   const prefix = { likely_vote: 'v', said_write: 'a', said_guess: 'g' }[s.phase];
   return prefix ? `${prefix}-${s.roundId}` : null;
+}
+
+/** Every prompt of one kind in the chosen moods. */
+const pool = (bank, kind, moods) => moods.flatMap((mood) => (bank[kind]?.[mood] || [])
+  .map((text) => ({ kind, level: mood, text, id: `${kind}:${mood}:${text}` })));
+
+/** Random order, but anything played before goes last, the longest ago first. */
+const freshFirst = (list, seen, rand) => shuffle(list, rand).sort((a, b) => seen.indexOf(a.id) - seen.indexOf(b.id));
+
+/** A night's rounds: counts per kind, with the longer "who said it" spread out. */
+export function draw(bank, { likely = 0, said = 0, moods = [] }, seen = [], rand = Math.random) {
+  const plan = freshFirst(pool(bank, 'likely', moods), seen, rand).slice(0, likely);
+  const guessing = freshFirst(pool(bank, 'said', moods), seen, rand).slice(0, said);
+  const gap = plan.length / (guessing.length + 1);
+  guessing.forEach((item, i) => plan.splice(Math.round(gap * (i + 1)) + i, 0, item));
+  return plan;
+}
+
+/** Another prompt of the same kind, or null if the chosen moods have run out. */
+export function another(bank, kind, moods, taken, seen = [], rand = Math.random) {
+  return freshFirst(pool(bank, kind, moods).filter((p) => !taken.includes(p.id)), seen, rand)[0] ?? null;
 }
 
 function shuffle(list, rand) {
@@ -63,15 +86,31 @@ function advance(s, rand) {
 
 // Each action returns false when it does not apply, so double taps are harmless.
 const actions = {
-  start(s) {
-    if (s.phase !== 'lobby' || s.order.length < MIN_PLAYERS) return false;
+  start(s, { plan = [] }) {
+    if (s.phase !== 'lobby' || s.order.length < MIN_PLAYERS || !plan.length) return false;
+    s.plan = plan;
     s.phase = 'pick';
+  },
+  /** Trades the next round for a different prompt before anyone sees it. */
+  swap(s, { item }) {
+    if (s.phase !== 'pick' || !item || !s.plan.length) return false;
+    s.used.push(s.plan[0].id);
+    s.plan[0] = item;
+  },
+  extend(s, { items = [] }) {
+    if (s.phase !== 'pick' || !items.length) return false;
+    s.plan.push(...items);
   },
   ask(s, { kind, text, id }, rand) {
     const clean = tidyPrompt(kind, text);
     if (s.phase !== 'pick' || !['likely', 'said'].includes(kind) || !clean) return false;
     s.prompt = { kind, text: clean };
-    if (id) s.used.push(id);
+    // A prompt from the plan uses up its round; a typed one is extra.
+    if (id) {
+      s.used.push(id);
+      s.plan = s.plan.filter((p) => p.id !== id);
+    }
+    s.asked += 1;
     s.roundId = randomId(rand);
     s.phase = kind === 'likely' ? 'likely_vote' : 'said_write';
   },
@@ -191,7 +230,8 @@ export function publicView(s, live = {}) {
     roundId: s.roundId,
     players: s.order.map((id) => ({ id, name: s.players[id].name })),
     submitted: Object.keys(live.submissions || {}).filter((id) => s.players[id]),
-    rounds: s.likely.length + s.used.length,
+    round: s.phase === 'pick' ? s.asked + 1 : s.asked,
+    total: s.asked + s.plan.length,
   };
   if (!['lobby', 'pick', 'cards'].includes(s.phase)) view.prompt = s.prompt;
   if (s.phase === 'likely_result') view.result = s.likely.at(-1);

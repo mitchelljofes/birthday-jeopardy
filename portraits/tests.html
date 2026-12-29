@@ -5,7 +5,7 @@
 <h1 id="summary">Running…</h1>
 <pre id="log"></pre>
 <script type="module">
-import { apply, newNight, portraits, publicView, submissionKey, tidyPrompt } from './rules.js';
+import { another, apply, draw, newNight, portraits, publicView, submissionKey, tidyPrompt } from './rules.js';
 
 const results = [];
 const check = (label, ok) => results.push([!!ok, label]);
@@ -17,11 +17,16 @@ const players = (n) => Object.fromEntries(['a', 'b', 'c', 'd'].slice(0, n).map((
 go({ type: 'players', players: players(2) });
 check('needs three players to start', !go({ type: 'start' }));
 go({ type: 'players', players: players(4) });
-check('starts with four', go({ type: 'start' }) && s.phase === 'pick');
+check('needs a plan to start', !go({ type: 'start', plan: [] }));
+const plan = [{ kind: 'likely', text: 'burn water', id: 'likely:roast:burn water' }, { kind: 'likely', text: 'nap', id: 'likely:roast:nap' }];
+check('starts with four', go({ type: 'start', plan }) && s.phase === 'pick' && publicView(s).round === 1 && publicView(s).total === 2);
+check('the next prompt is not published before it is shown', !JSON.stringify(publicView(s)).includes('burn water'));
+go({ type: 'swap', item: { kind: 'likely', text: 'hum', id: 'likely:roast:hum' } });
+check('a round can be swapped before it shows', s.plan[0].text === 'hum' && s.used.includes('likely:roast:burn water'));
 check('typed prompts are tidied', tidyPrompt('likely', 'Who is most likely to nap?') === 'nap');
 
-go({ type: 'ask', kind: 'likely', text: 'burn water', id: 'likely:roast:3' });
-check('a vote round opens', s.phase === 'likely_vote' && submissionKey(s).startsWith('v-') && s.used.length === 1);
+go({ type: 'ask', kind: 'likely', text: 'burn water', id: 'likely:roast:hum' });
+check('a vote round opens and leaves the plan', s.phase === 'likely_vote' && submissionKey(s).startsWith('v-') && s.plan.length === 1 && publicView(s).round === 1);
 const hidden = JSON.stringify(publicView(s, { submissions: { a: 'b', b: 'c' } }));
 check('votes stay secret while voting', !hidden.includes('"counts"') && publicView(s, { submissions: { a: 'b' } }).submitted.join() === 'a');
 check('nothing to count yet', !go({ type: 'tally', votes: {} }));
@@ -65,7 +70,18 @@ go({ type: 'remove', id: s.queue[0] });
 check('removing the author moves on', s.idx === 1 && s.order.length === 3 && portraits(s).length === 3);
 
 const bank = await (await fetch('prompts.json', { cache: 'no-store' })).json();
-check('every mood has prompts for both rounds', ['likely', 'said'].every((k) => ['sweet', 'roast', 'spicy'].every((l) => bank[k][l].length >= 5)));
+check('every mood has plenty of prompts', ['sweet', 'roast', 'spicy'].every((l) => bank.likely[l].length >= 45 && bank.said[l].length >= 25));
+const every = ['likely', 'said'].flatMap((k) => Object.values(bank[k]).flat().map((t) => t.toLowerCase()));
+check('no prompt appears twice', new Set(every).size === every.length);
+const night = draw(bank, { likely: 9, said: 3, moods: ['sweet', 'roast'] });
+check('draws the number asked for', night.filter((p) => p.kind === 'likely').length === 9 && night.filter((p) => p.kind === 'said').length === 3);
+check('only from the chosen moods, with no repeats', night.every((p) => p.level !== 'spicy') && new Set(night.map((p) => p.id)).size === 12);
+check('who said it is spread out', night.every((p, i) => !(p.kind === 'said' && night[i + 1]?.kind === 'said')) && night[0].kind === 'likely');
+const next = draw(bank, { likely: 9, said: 3, moods: ['sweet', 'roast'] }, night.map((p) => p.id));
+check('the next night avoids what was just played', next.every((p) => !night.some((q) => q.id === p.id)));
+const all = bank.likely.sweet.map((t) => `likely:sweet:${t}`);
+check('once all are played, the oldest come back first', draw(bank, { likely: 3, moods: ['sweet'] }, all).every((p) => all.indexOf(p.id) < 3));
+check('a swap never offers one already taken', another(bank, 'likely', ['sweet'], all.slice(1)).id === all[0] && another(bank, 'likely', ['sweet'], all) === null);
 
 const failed = results.filter(([ok]) => !ok);
 document.querySelector('#summary').textContent = failed.length ? `${failed.length} of ${results.length} checks FAILED` : `All ${results.length} checks passed`;

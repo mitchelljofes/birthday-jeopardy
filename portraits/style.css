@@ -8,14 +8,11 @@
 /* Host */
 .moods { display: flex; flex-wrap: wrap; gap: .5rem; }
 .moods .btn { min-height: 2.75rem; padding-inline: 1.1rem; font-size: 1rem; }
-.deck, .own { display: grid; gap: .5rem; }
-.own h2 { font-size: 1.35rem; margin-top: .8rem; }
-.prompt {
-  text-align: left; border: 0; border-radius: 8px; padding: .8rem 1rem; min-height: 3rem;
-  background: var(--plate); color: var(--white); cursor: pointer;
-}
-.prompt:hover { background: #273d66; }
+.choose h2 { font-size: 1.2rem; margin-bottom: .4rem; }
+.own summary { cursor: pointer; text-decoration: underline; text-underline-offset: 4px; color: var(--muted); }
+.own form { display: grid; gap: .6rem; margin-top: .8rem; }
 .own input::placeholder { color: #66728a; }
+.host .actions .btn.quietly:disabled { display: none; }
 .chips li { display: flex; align-items: center; gap: .4rem; }
 .chips .avatar.initial { width: 1.8rem; height: 1.8rem; margin-right: 0; }
 .scores li span { font-weight: 700; }

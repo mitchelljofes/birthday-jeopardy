@@ -4,9 +4,12 @@ import { connect } from '../js/sync.js';
 import { $, banner, esc, paint, practiceNotice, problem } from '../js/common.js';
 import { roomCode } from '../js/game.js';
 import { card, face } from './common.js';
-import { apply, LEVELS, MIN_PLAYERS, newNight, portraits, publicView, submissionKey } from './rules.js';
+import { another, apply, draw, LEVELS, MIN_PLAYERS, newNight, portraits, publicView, submissionKey } from './rules.js';
 
 const SAVE_KEY = 'fp-host';
+const SEEN_KEY = 'fp-seen'; // prompts played on this device, oldest first
+const SETUP_KEY = 'fp-setup';
+const CHOICES = { likely: [0, 6, 10, 15, 20], said: [0, 1, 2, 3, 5] };
 const main = $('#main');
 const tools = $('#tools');
 
@@ -16,14 +19,19 @@ let prompts = null;
 let remote = { players: {}, inbox: {} };
 let published = '';
 let stopListening = [];
-let level = 'roast';
+let setup = { likely: 10, said: 2, moods: ['sweet', 'roast'] };
 let kind = 'likely';
 let typed = '';
 let confirming = null;
 let allIn = { round: '', at: 0 };
 
 function load() {
-  try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; }
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+    return saved && { ...saved, plan: saved.plan ?? [], asked: saved.asked ?? 0 };
+  } catch {
+    return null;
+  }
 }
 function save() {
   try {
@@ -31,6 +39,13 @@ function save() {
   } catch {
     banner('This browser cannot save the game, so do not refresh this page.');
   }
+}
+
+const seen = () => {
+  try { return JSON.parse(localStorage.getItem(SEEN_KEY)) || []; } catch { return []; }
+};
+function markSeen(id) {
+  try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen().filter((x) => x !== id), id])); } catch { /* private browsing */ }
 }
 
 const submissions = () => Object.fromEntries(Object.entries(remote.inbox?.[submissionKey(state)] || {}).filter(([id]) => state.players[id]));
@@ -92,31 +107,50 @@ function waiting() {
 }
 
 const KINDS = {
-  likely: { label: 'Most likely to', hint: 'Everyone votes for a person.', example: 'get lost on the way to the bathroom' },
-  said: { label: 'Who said it?', hint: 'Everyone answers, then guesses who wrote what.', example: 'The strangest thing in your car right now' },
+  likely: { label: 'Most likely to', example: 'get lost on the way to the bathroom' },
+  said: { label: 'Who said it?', example: 'The strangest thing in your car right now' },
 };
 
-const toggle = (label, key, on, data) => `<button type="button" class="btn small ${on ? 'primary' : ''}" data-${data}="${key}" aria-pressed="${on}">${label}</button>`;
+const toggle = (label, value, on, data) => `<button type="button" class="btn small ${on ? 'primary' : ''}" data-${data}="${value}" aria-pressed="${on}">${label}</button>`;
+const chooser = (title, buttons) => `<div class="choose" role="group" aria-label="${title}"><h2>${title}</h2><div class="moods">${buttons}</div></div>`;
 
-function pickScreen() {
-  const played = state.likely.length + state.used.filter((id) => id.startsWith('said')).length;
-  const list = (prompts?.[kind]?.[level] || [])
-    .map((text, i) => ({ id: `${kind}:${level}:${i}`, text }))
-    .filter((p) => !state.used.includes(p.id));
-  return `<h1>Pick the next round</h1>
-    <p>${played ? `${played} played so far. ` : ''}Tap a prompt to put it on the TV.</p>
-    <div class="moods" role="group" aria-label="Round type">${Object.entries(KINDS).map(([key, k]) => toggle(k.label, key, key === kind, 'kind')).join('')}</div>
-    <div class="moods" role="group" aria-label="Mood">${Object.entries(LEVELS).map(([key, label]) => toggle(label, key, key === level, 'level')).join('')}</div>
-    <section class="deck"><p class="quiet">${KINDS[kind].hint}</p>
-      ${list.map((p) => `<button type="button" class="prompt" data-ask="${kind}" data-id="${p.id}" data-text="${esc(p.text)}">${kind === 'likely' ? '…' : ''}${esc(p.text)}</button>`).join('')
-        || '<p class="quiet">All used. Try another mood.</p>'}
-    </section>
-    <form id="own" class="own">
-      <h2>Write your own</h2>
+function setupChoices() {
+  const counts = (key) => CHOICES[key].map((n) => toggle(n || 'None', n, setup[key] === n, `count-${key}`)).join('');
+  return `${chooser('Most likely to', counts('likely'))}
+    ${chooser('Who said it?', counts('said'))}
+    <p class="quiet">"Who said it?" rounds take much longer, because every answer gets guessed.</p>
+    ${chooser('Mood (pick any)', Object.entries(LEVELS).map(([key, label]) => toggle(label, key, setup.moods.includes(key), 'mood')).join(''))}`;
+}
+
+const planned = () => (setup.likely + setup.said) > 0 && setup.moods.length > 0;
+
+function ownForm() {
+  return `<details class="own" ${typed ? 'open' : ''}><summary>Write your own instead</summary>
+    <form id="own">
+      <div class="moods" role="group" aria-label="Round type">${Object.entries(KINDS).map(([key, k]) => toggle(k.label, key, key === kind, 'kind')).join('')}</div>
       <input name="text" id="owntext" maxlength="140" value="${esc(typed)}" aria-label="Your prompt" placeholder="${KINDS[kind].example}" required>
       <button class="btn">Put it on the TV</button>
-    </form>
-    ${actions(act('Finish and show the portraits', 'finish', 'secondary', !state.likely.length && !state.quotes.length))}`;
+    </form></details>`;
+}
+
+function pickScreen() {
+  const next = state.plan?.[0];
+  const finished = !state.likely.length && !state.quotes.length;
+  if (!next) {
+    return `<h1>That was the last round</h1>
+      <p>Show everyone their portraits, or keep going.</p>
+      ${ownForm()}
+      ${actions(act('Show the portraits', 'finish', 'primary', finished), act('Add 5 more rounds', 'extend', 'secondary'))}`;
+  }
+  const question = next.kind === 'likely' ? `Who’s most likely to ${esc(next.text)}?` : esc(next.text);
+  return `<h1>Round ${state.asked + 1} of ${state.asked + state.plan.length}</h1>
+    <article class="card"><p class="where">${KINDS[next.kind].label}</p><p class="question">${question}</p></article>
+    ${ownForm()}
+    ${actions(
+      button('Put it on the TV', { do: 'ask' }),
+      act('Swap for a different one', 'swap', 'secondary'),
+      act('Finish now and show the portraits', 'finish', 'quietly', finished),
+    )}`;
 }
 
 function phaseScreen() {
@@ -128,7 +162,8 @@ function phaseScreen() {
         <p>TV: open <a href="tv.html?room=${s.code}" target="_blank">the main screen</a>.<br>
         Phones, yours too: open <b>${esc(new URL('./', location.href).href)}</b></p>
         ${chips()}
-        ${actions(short > 0 ? act(`Waiting for ${short} more`, 'start', 'primary', true) : act('Start', 'start'))}`;
+        ${setupChoices()}
+        ${actions(short > 0 ? act(`Waiting for ${short} more`, 'start', 'primary', true) : act('Start', 'start', 'primary', !planned()))}`;
     }
     case 'pick':
       return pickScreen();
@@ -217,16 +252,41 @@ function confirmed(key) {
 document.addEventListener('click', async (event) => {
   const target = event.target.closest('button');
   if (!target) return;
-  const { do: type, ask, id, text, level: mood, kind: round } = target.dataset;
-  if (mood) { level = mood; return render(); }
+  const { do: type, id, mood, kind: round, countLikely, countSaid } = target.dataset;
+  if (countLikely) { setup.likely = Number(countLikely); return render(); }
+  if (countSaid) { setup.said = Number(countSaid); return render(); }
+  if (mood) {
+    setup.moods = setup.moods.includes(mood) ? setup.moods.filter((m) => m !== mood) : [...setup.moods, mood];
+    return render();
+  }
   if (round) { kind = round; return render(); }
-  if (ask) return dispatch({ type: 'ask', kind: ask, id, text });
   if (!type) return;
   switch (type) {
     case 'open':
       target.disabled = true;
       return open().catch((error) => { target.disabled = false; problem(error); });
     case 'print': return window.print();
+    case 'start':
+      try { localStorage.setItem(SETUP_KEY, JSON.stringify(setup)); } catch { /* private browsing */ }
+      return dispatch({ type, plan: draw(prompts, setup, seen()) });
+    case 'ask': {
+      const next = state.plan[0];
+      markSeen(next.id);
+      return dispatch({ type, kind: next.kind, text: next.text, id: next.id });
+    }
+    case 'swap': {
+      const next = state.plan[0];
+      const taken = [...state.used, ...state.plan.map((p) => p.id)];
+      const item = another(prompts, next.kind, setup.moods, taken, seen());
+      // Swapped-away prompts count as seen, so they do not come straight back.
+      markSeen(next.id);
+      return item ? dispatch({ type, item }) : banner('No more prompts like that in the moods you picked.');
+    }
+    case 'extend': {
+      const taken = [...state.used];
+      const items = draw(prompts, { likely: 4, said: 1, moods: setup.moods }, [...seen(), ...taken]);
+      return dispatch({ type, items });
+    }
     case 'close':
       if (!confirmed('close')) return;
       stopListening.forEach((stop) => stop());
@@ -261,6 +321,7 @@ try {
   sync = await connect(problem);
   if (sync.practice) practiceNotice();
   prompts = await fetch('prompts.json', { cache: 'no-store' }).then((r) => r.json());
+  try { setup = { ...setup, ...JSON.parse(localStorage.getItem(SETUP_KEY)) }; } catch { /* first time */ }
   if (state) { publish(); listen(); }
   render();
   setInterval(() => { if (state) autoNext(); }, 250);

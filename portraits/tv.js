@@ -35,7 +35,7 @@ function screen() {
         <p class="roomcode">${view.code}</p>
         <p class="sub">${view.players.length ? 'Add a photo while you wait' : 'Waiting for players'}</p>`);
     case 'pick':
-      return brick(1, `<p class="shout">${view.rounds ? 'Next one coming up' : 'Here we go'}</p>`);
+      return brick(1, `<p class="shout">${view.round > view.total ? 'That’s all of them' : `Round ${view.round} of ${view.total}`}</p>`);
     case 'likely_vote':
       return brick(5, `<p class="where">Who’s most likely to</p><p class="shout ask">${esc(prompt.text)}?</p>
         <p class="sub">Vote on your phone: ${counter()}</p>`);

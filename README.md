@@ -142,5 +142,7 @@ Three or more players, and the host plays too from a phone.
 - **Who said it?** everyone answers a prompt, then guesses who wrote each answer.
 - **Portraits:** at the end each player gets a card with their titles, photo and one of their answers. The host screen can print them.
 
-Prompts live in `portraits/prompts.json` in three moods, and the host can type one on the night.
+Before starting, the host picks how many rounds of each and which moods. They are drawn at random from
+`portraits/prompts.json` (about 240), with ones already played on that device held back until the rest
+have had a turn. The host can swap a prompt before it shows, or type their own.
 Checks are at `portraits/tests.html`.
