@@ -20,6 +20,9 @@ No code, GitHub account or setup needed.
 into Claude or another AI chat. It drafts the game with you; paste the finished
 game back into the builder. The prompt is also in [`ai-prompt.txt`](ai-prompt.txt).
 
+A game can also have an optional **Double Jeopardy** round: a second board worth twice
+as much, with two Daily Doubles. Add it at the bottom of the builder.
+
 Or fill it in yourself:
 
 1. Open the **game builder**. Add a game name, host name, color, up to six
@@ -74,6 +77,8 @@ Open the host page and choose **Test game**. Join with at least two phones and c
 - [ ] "Show choices" awards half points, and shows the answer 3 seconds after the
       last player picks
 - [ ] The Daily Double appears and only the picker can answer
+- [ ] In a game with Double Jeopardy, **Start Double Jeopardy** brings up the
+      second board
 - [ ] Final Jeopardy wagers stay hidden until revealed
 - [ ] The main screen shows live scores and no host-only information
 - [ ] Refreshing a screen keeps the scores

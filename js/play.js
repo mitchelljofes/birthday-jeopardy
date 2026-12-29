@@ -155,7 +155,7 @@ function screen() {
       return message('You\'re in', 'Add a photo or signature if you like, then watch the TV.') + faceEditor;
     case 'board':
       if (editing) return `${faceEditor}<button type="button" class="btn primary" id="doneface">Done</button>`;
-      return (view.picker === me.id
+      return (view.round === 2 ? '<p>Double Jeopardy</p>' : '') + (view.picker === me.id
         ? message('Your pick', `Tell ${esc(view.host)} a category and a point value.`)
         : message(`${name(view.picker)} is picking`))
         + '<button type="button" class="btn quietly" id="editface">Change photo or signature</button>';

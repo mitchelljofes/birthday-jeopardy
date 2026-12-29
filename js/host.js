@@ -154,7 +154,10 @@ function playerList() {
   return `<ul class="chips">${state.order.map(chip).join('')}</ul>`;
 }
 
-const inside = (n) => `${n} ${n === 1 ? 'category' : 'categories'} and a final`;
+/** The line under a poster's title. */
+const inside = ({ categories: { length: n }, double }) =>
+  `${n} ${n === 1 ? 'category' : 'categories'}${double ? ', Double Jeopardy' : ''} and a final`;
+const boardNow = () => (state.round === 2 ? state.bank.double.categories : state.bank.categories);
 
 /** A poster for a game built on this device. Unfinished ones open in the builder. */
 function ownPoster({ id, draft }) {
@@ -164,7 +167,7 @@ function ownPoster({ id, draft }) {
   const base = { title: draft.title?.trim() || 'My game', art, color: draft.color };
   return missing
     ? { ...base, detail: 'Not finished yet', go: 'Finish', href: edit }
-    : { ...base, detail: inside(bank.categories.length), mode: `mine:${id}`, edit };
+    : { ...base, detail: inside(bank), mode: `mine:${id}`, edit };
 }
 
 function setupScreen() {
@@ -172,7 +175,7 @@ function setupScreen() {
   const file = localBank && {
     mode: 'file',
     title: localBank.title || 'Game from file',
-    detail: inside(localBank.categories.length),
+    detail: inside(localBank),
     art: localBank.categories.map((category) => category.art),
     color: localBank.color,
   };
@@ -188,15 +191,15 @@ function setupScreen() {
 }
 
 function boardPicker() {
-  const columns = state.bank.categories.map((cat, c) => `<div class="column c${c % 6}">
+  const columns = boardNow().map((cat, c) => `<div class="column c${c % 6}">
     <h2>${esc(cat.name)}</h2>
     ${cat.clues.map((clue, r) => {
       const key = `${c}-${r}`;
-      const dd = key === state.dd ? '<span class="dd">Daily Double</span>' : '';
+      const dd = key === state.dd || key === state.dd2 ? '<span class="dd">Daily Double</span>' : '';
       return `<button type="button" class="tile" data-open="${key}" ${state.used[key] ? 'disabled' : ''}>${clue.value}${dd}</button>`;
     }).join('')}
   </div>`).join('');
-  return `<div class="minigrid" style="--cols:${state.bank.categories.length}">${columns}</div>`;
+  return `<div class="minigrid" style="--cols:${boardNow().length}">${columns}</div>`;
 }
 
 function pickerSelect() {
@@ -208,7 +211,7 @@ function phaseScreen() {
   const s = state;
   const data = live();
   const clue = currentClue(s);
-  const card = clue ? clueCard(clue, s.bank.categories[s.clue.c].name) : '';
+  const card = clue ? clueCard(clue, boardNow()[s.clue.c].name) : '';
   const count = Object.keys(data.submissions).filter((id) => s.players[id]).length;
   const total = s.order.length;
 
@@ -219,9 +222,14 @@ function phaseScreen() {
         Phones: open <b>${esc(new URL('./', location.href).href)}</b></p>
         ${playerList()}
         ${actions(state.order.length ? act('Start the game', 'start') : '<button class="btn primary" disabled>Waiting for players</button>')}`;
-    case 'board':
-      return `${pickerSelect()}${boardPicker()}
-        ${actions(act('Start Final Jeopardy', 'startFinal', boardCleared(s) ? 'primary' : 'quietly'))}`;
+    case 'board': {
+      const weight = boardCleared(s) ? 'primary' : 'quietly';
+      const next = s.bank.double && s.round !== 2
+        ? [act('Start Double Jeopardy', 'startDouble', weight), act('Skip to Final Jeopardy', 'startFinal', 'quietly')]
+        : [act('Start Final Jeopardy', 'startFinal', weight)];
+      return `${s.round === 2 ? '<p class="step">Double Jeopardy</p>' : ''}${pickerSelect()}${boardPicker()}
+        ${actions(...next)}`;
+    }
     case 'clue':
     case 'buzzing': {
       const open = s.phase === 'buzzing';
@@ -257,8 +265,8 @@ function phaseScreen() {
     case 'dd_wager': {
       const sent = data.submissions[s.picker];
       const value = ddDraft !== '' ? ddDraft : sent ?? '';
-      return `${card}<p class="step"><b>Daily Double</b> for ${name(s.picker)}, who can wager up to ${wagerMax(s.scores[s.picker])}.
-        ${sent === undefined ? 'Waiting for their wager.' : `They wagered ${clampWager(sent, s.scores[s.picker])}.`}</p>
+      return `${card}<p class="step"><b>Daily Double</b> for ${name(s.picker)}, who can wager up to ${wagerMax(s.scores[s.picker], s.round)}.
+        ${sent === undefined ? 'Waiting for their wager.' : `They wagered ${clampWager(sent, s.scores[s.picker], s.round)}.`}</p>
         ${pickerSelect()}
         <label class="picker">Wager <input type="number" min="0" inputmode="numeric" id="ddwager" value="${esc(value)}"></label>
         ${actions(act('Show the clue', 'ddShow'))}`;

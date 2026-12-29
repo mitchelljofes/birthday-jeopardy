@@ -251,6 +251,42 @@ check('nobody is listed behind until someone has buzzed', publicView(q3, { line 
 q3 = { ...q3, locked: { c: true } };
 check('anyone already out on the clue is left off', publicView(q3, { buzz: { pid: 'a', at: 7000 }, line }).behind.join() === 'b');
 
+// Double Jeopardy.
+const twice = { ...test, double: { categories: test.categories.slice(0, 2).map((cat, i) => ({ ...cat, name: `Again ${i + 1}`, art: i ? cat.art : 'data:image/jpeg;base64,BBBB', clues: cat.clues.map((q) => ({ ...q, value: q.value * 2 })) })) } };
+check('a game with a second board is valid, and an empty one is explained', validateBank(twice) === null && /"double" round/.test(validateBank({ ...test, double: { categories: [] } })));
+let j = newGame(twice, { mode: 'mine', code: 'ABCD' });
+const jdo = (action) => { const was = j; j = apply(j, action); return j !== was; };
+jdo({ type: 'players', players: { a: { name: 'Ann' }, b: { name: 'Ben' } } });
+j.dd = '2-2';
+jdo({ type: 'start' });
+jdo({ type: 'setPicker', id: 'a' });
+jdo({ type: 'adjust', id: 'a', delta: 300 });
+jdo({ type: 'open', c: 0, r: 0 });
+jdo({ type: 'reveal' });
+jdo({ type: 'board' });
+check('Double Jeopardy starts a fresh board, with the player behind picking', jdo({ type: 'startDouble' }) && publicView(j).round === 2 && publicView(j).board[0].name === 'Again 1' && !publicView(j).board[0].clues[0].used && j.picker === 'b');
+check('it has two Daily Doubles and can only start once', j.dd && j.dd2 && j.dd !== j.dd2 && !jdo({ type: 'startDouble' }));
+check('photos on the second board are sent apart from the first', roomArt(twice).d0 && publicView(j).board[0].art === 'room:d0');
+j = { ...j, dd: '1-1', dd2: '0-1' };
+jdo({ type: 'open', c: 0, r: 1 });
+check('either Daily Double takes a wager, up to 1000 when behind', j.phase === 'dd_wager' && publicView(j).wagerMax === 1000 && publicView(j).clue.value === 400 && publicView(j).clue.category === 'Again 1');
+jdo({ type: 'ddShow', wager: 5000 });
+check('the wager is capped at 1000', j.wager === 1000);
+jdo({ type: 'undo' });
+jdo({ type: 'undo' });
+jdo({ type: 'undo' });
+check('undo goes back to the first board', j.round !== 2 && publicView(j).board.length === test.categories.length && publicView(j).board[0].clues[0].used);
+check('a game without it has no second round', !apply(newGame(test, { mode: 'test', code: 'A' }), { type: 'startDouble' }).round);
+
+const two = fromBank(party);
+two.double = fromBank(twice).double;
+check('the builder keeps a second board, worth 200 to 1000', toBank(two).problem === null && toBank(two).bank.double.categories[0].clues[1].value === 400 && fromBank(toBank(two).bank).double.length === 2);
+check('a game built without one gets none', !('double' in toBank(fromBank(party)).bank) && !('double' in fromBank(party)));
+two.double[0].name = '';
+check('a half-done second board is flagged', /Double Jeopardy: Category 1 needs a name/.test(toBank(two).problem));
+two.double[0].clues[0].wrong = ['', '', ''];
+check('the AI can write options for the second board', /"id": "d0-0"/.test(optionRequest(two)) && applyOptions(two, '[{"id":"d0-0","correct":"x","wrong":["a","b","c"]}]') === 1 && two.double[0].clues[0].right === 'x');
+
 // Thinking music.
 const song = tune(8000);
 check('the thinking music lasts the 30 seconds and never clips', song.length === 240000 && song.every((v) => Math.abs(v) <= 0.41));

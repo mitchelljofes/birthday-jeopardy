@@ -40,7 +40,8 @@ function board() {
     <h2>${art(cat.art)}<span>${esc(cat.name)}</span></h2>
     ${cat.clues.map((clue) => `<div class="tile ${clue.used ? 'used' : ''}">${clue.used ? '' : clue.value}</div>`).join('')}
   </div>`).join('');
-  const turn = view.picker ? `<p class="turn">${name(view.picker)} picks</p>` : '';
+  const double = view.round === 2 ? 'Double Jeopardy: ' : '';
+  const turn = view.picker ? `<p class="turn">${double}${name(view.picker)} picks</p>` : '';
   return `<div class="grid" style="--cols:${view.board.length};--rows:${Math.max(...view.board.map((c) => c.clues.length))}">${columns}</div>${turn}`;
 }
 

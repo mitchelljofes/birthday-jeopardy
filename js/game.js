@@ -20,7 +20,9 @@ export function roomCode(rand = Math.random) {
 /** Returns a plain-English problem with a question file, or null if it is fine. */
 export function validateBank(bank) {
   if (!bank || !Array.isArray(bank.categories) || !bank.categories.length) return 'The file has no "categories" list.';
-  for (const cat of bank.categories) {
+  const extra = bank.double?.categories;
+  if (bank.double !== undefined && !(Array.isArray(extra) && extra.length)) return 'The "double" round has no "categories" list.';
+  for (const cat of [...bank.categories, ...(extra ?? [])]) {
     if (!cat.name) return 'A category is missing its "name".';
     if (!Array.isArray(cat.clues) || !cat.clues.length) return `"${cat.name}" has no clues.`;
     for (const [i, clue] of cat.clues.entries()) {
@@ -40,18 +42,21 @@ export function validateBank(bank) {
 
 // Uploaded photos are too big to resend with every update, so the host stores
 // them once per room and the public state only points at them.
-const artRef = (art, col) => (art?.startsWith('data:') ? `room:c${col}` : art);
+const artRef = (art, col, round) => (art?.startsWith('data:') ? `room:${round === 2 ? 'd' : 'c'}${col}` : art);
 export const roomArt = (bank) => {
-  const photos = bank.categories.map((cat, c) => [`c${c}`, cat.art]).filter(([, art]) => art?.startsWith('data:'));
+  const named = (categories, letter) => categories.map((cat, c) => [`${letter}${c}`, cat.art]);
+  const photos = [...named(bank.categories, 'c'), ...named(bank.double?.categories ?? [], 'd')]
+    .filter(([, art]) => art?.startsWith('data:'));
   return photos.length ? Object.fromEntries(photos) : null;
 };
 
-export const wagerMax = (score) => Math.max(score || 0, 500);
+// Anyone low on points can still wager the top value on the board.
+export const wagerMax = (score, round) => Math.max(score || 0, round === 2 ? 1000 : 500);
 
-export function clampWager(value, score) {
+export function clampWager(value, score, round) {
   const n = Math.floor(Number(value));
   if (!Number.isFinite(n) || n < 0) return 0;
-  return Math.min(n, wagerMax(score));
+  return Math.min(n, wagerMax(score, round));
 }
 
 function shuffle(list, rand) {
@@ -63,8 +68,13 @@ function shuffle(list, rand) {
   return out;
 }
 
+const keysOf = (categories) => categories.flatMap((cat, c) => cat.clues.map((_, r) => `${c}-${r}`));
+/** The board being played: the second one once Double Jeopardy has started. */
+const boardOf = (s) => (s.round === 2 ? s.bank.double.categories : s.bank.categories);
+const daily = (s, key) => key === s.dd || key === s.dd2;
+
 export function newGame(bank, { mode, code, players = {}, order = [] }, rand = Math.random) {
-  const keys = bank.categories.flatMap((cat, c) => cat.clues.map((_, r) => `${c}-${r}`));
+  const keys = keysOf(bank.categories);
   return {
     code, mode, bank,
     phase: 'lobby',
@@ -88,8 +98,8 @@ export function newGame(bank, { mode, code, players = {}, order = [] }, rand = M
   };
 }
 
-export const currentClue = (s) => (s.clue ? s.bank.categories[s.clue.c].clues[s.clue.r] : null);
-export const boardCleared = (s) => s.bank.categories.every((cat, c) => cat.clues.every((_, r) => s.used[`${c}-${r}`]));
+export const currentClue = (s) => (s.clue ? boardOf(s)[s.clue.c].clues[s.clue.r] : null);
+export const boardCleared = (s) => keysOf(boardOf(s)).every((key) => s.used[key]);
 
 /** True once every player has picked from the choices on screen. */
 export const everyonePicked = (s, picks = {}) =>
@@ -132,7 +142,7 @@ const actions = {
   },
   open(s, { c, r, now }, rand) {
     const key = `${c}-${r}`;
-    if (s.phase !== 'board' || s.used[key] || !s.bank.categories[c]?.clues[r]) return false;
+    if (s.phase !== 'board' || s.used[key] || !boardOf(s)[c]?.clues[r]) return false;
     if (!s.players[s.picker]) s.picker = s.order[0];
     s.clue = { c, r };
     s.used[key] = true;
@@ -142,7 +152,7 @@ const actions = {
     s.choiceOrder = null;
     s.brownies = {};
     s.roundId = randomId(rand);
-    if (key === s.dd) s.phase = 'dd_wager';
+    if (daily(s, key)) s.phase = 'dd_wager';
     else countdown(s, now);
   },
   openBuzzers(s, _a, rand) {
@@ -205,7 +215,7 @@ const actions = {
   },
   ddShow(s, { wager }) {
     if (s.phase !== 'dd_wager' || wager === null || wager === undefined || wager === '') return false;
-    s.wager = clampWager(wager, s.scores[s.picker]);
+    s.wager = clampWager(wager, s.scores[s.picker], s.round);
     s.phase = 'dd_clue';
   },
   // Brownie points: the host's to hand out after any question, once per player each time.
@@ -217,6 +227,14 @@ const actions = {
   adjust(s, { id, delta }) {
     if (!s.players[id]) return false;
     s.scores[id] = (s.scores[id] || 0) + delta;
+  },
+  startDouble(s, _a, rand) {
+    if (s.phase !== 'board' || s.round === 2 || !s.bank.double) return false;
+    s.round = 2;
+    s.used = {};
+    // Two Daily Doubles this time, and whoever is furthest behind picks first.
+    [s.dd, s.dd2 = null] = shuffle(keysOf(s.bank.double.categories), rand);
+    s.picker = [...s.order].sort((a, b) => (s.scores[a] || 0) - (s.scores[b] || 0))[0] ?? null;
   },
   startFinal(s, _a, rand) {
     if (s.phase !== 'board') return false;
@@ -342,24 +360,25 @@ export function publicView(s, live = {}) {
     roundId: s.roundId,
     picker: s.picker,
     players: s.order.map((id) => ({ id, name: s.players[id].name, score: s.scores[id] || 0 })),
-    board: s.bank.categories.map((cat, c) => ({
+    board: boardOf(s).map((cat, c) => ({
       name: cat.name,
-      art: artRef(cat.art, c),
+      art: artRef(cat.art, c, s.round),
       clues: cat.clues.map((clue, r) => ({ value: clue.value, used: !!s.used[`${c}-${r}`] })),
     })),
     submitted: Object.keys(live.submissions || {}).filter((id) => s.players[id]),
   };
 
   if (s.fx) view.fx = s.fx;
+  if (s.round === 2) view.round = 2;
 
   const clue = currentClue(s);
   if (clue) {
     view.clue = {
       col: s.clue.c,
-      category: s.bank.categories[s.clue.c].name,
-      art: artRef(s.bank.categories[s.clue.c].art, s.clue.c),
+      category: boardOf(s)[s.clue.c].name,
+      art: artRef(boardOf(s)[s.clue.c].art, s.clue.c, s.round),
       value: clue.value,
-      daily: `${s.clue.c}-${s.clue.r}` === s.dd,
+      daily: daily(s, `${s.clue.c}-${s.clue.r}`),
     };
     if (s.phase !== 'dd_wager') view.clue.text = clue.clue;
     if (s.phase === 'choices' || (s.phase === 'reveal' && s.choiceOrder)) {
@@ -387,7 +406,7 @@ export function publicView(s, live = {}) {
       }
       view.outcome = s.outcome;
     }
-    if (s.phase === 'dd_wager') view.wagerMax = wagerMax(s.scores[s.picker]);
+    if (s.phase === 'dd_wager') view.wagerMax = wagerMax(s.scores[s.picker], s.round);
     if (s.phase === 'dd_clue') view.wager = s.wager;
   }
 
