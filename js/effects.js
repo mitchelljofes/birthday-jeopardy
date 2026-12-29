@@ -1,6 +1,6 @@
-// A red glow round the edges for a wrong answer, and confetti, balloons or
-// applause, with sound, for a right one. Each result carries the time the host
-// judged it, so a refresh, a phone waking up or Undo never plays an old one again.
+// A red glow round the edges and a buzzer for a wrong answer, and confetti,
+// balloons or applause, with sound, for a right one. Each result carries the time
+// the host judged it, so a refresh, a phone waking up or Undo never replays it.
 
 import { listenForSound, playSound } from './sounds.js';
 
@@ -18,12 +18,14 @@ export function cues(fx, who) {
   // With nobody right, every screen flashes so all get ready. Otherwise only those who missed.
   const flash = fx.wrong.length > 0 && (!fx.right.length || fx.wrong.includes(who));
   const won = fx.right.includes(who) || (who === 'tv' && fx.right.length > 0);
-  return { flash, party: won ? PARTIES[(fx.parties - 1) % PARTIES.length] : null };
+  // One buzz from the TV and one from whoever missed, not from every phone at once.
+  const buzz = flash && (who === 'tv' || fx.wrong.includes(who));
+  return { flash, buzz, party: won ? PARTIES[(fx.parties - 1) % PARTIES.length] : null };
 }
 
 /** Returns a function to call with the latest `fx` on every update. */
 export function effects(who, now) {
-  if (who !== 'host') listenForSound(who === 'tv'); // the host never celebrates
+  if (who !== 'host') listenForSound(who === 'tv'); // the host stays quiet
   let seen = null;
   return (fx) => {
     const at = fx?.at || 0;
@@ -31,8 +33,9 @@ export function effects(who, now) {
     if (!opening && at <= seen) return;
     seen = at;
     if (opening || now() - at > FRESH_MS) return;
-    const { flash, party } = cues(fx, who);
+    const { flash, buzz, party } = cues(fx, who);
     if (flash) layer('wrong');
+    if (buzz) playSound('buzzer');
     if (party) celebrate(party);
   };
 }

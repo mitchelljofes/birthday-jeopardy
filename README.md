@@ -63,8 +63,9 @@ Open the host page and choose **Test game**. Join with at least two phones and c
 - [ ] Only the first buzz counts
 - [ ] Buzzers open by themselves a few seconds after a clue appears, and the
       question blurs on the TV when someone buzzes
-- [ ] A wrong answer subtracts points, glows red round every screen and reopens the
-      buzzers after the same short countdown
+- [ ] A wrong answer subtracts points, glows red round every screen, buzzes on the
+      TV and that player's phone, and reopens the buzzers after the same short
+      countdown
 - [ ] A right answer sends confetti, balloons or applause (taking turns) across
       the TV and the winner's phone, each with its own sound
 - [ ] "Show choices" awards half points

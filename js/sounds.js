@@ -1,5 +1,5 @@
-// The sounds that go with confetti, balloons and applause. They are worked out
-// here rather than loaded from files.
+// The buzzer for a wrong answer, and the sounds that go with confetti, balloons
+// and applause. They are worked out here rather than loaded from files.
 
 const noise = () => Math.random() * 2 - 1;
 const random = (low, high) => low + Math.random() * (high - low);
@@ -34,6 +34,19 @@ function level(track, peak) {
 
 /** Each takes a sample rate and returns the samples of one sound. */
 export const SOUNDS = {
+  /** The game-show "no": two low, rough notes that clash. */
+  buzzer(rate) {
+    const track = new Float32Array(Math.floor(0.75 * rate));
+    let soft = 0;
+    add(track, rate, 0, 0.75, (t) => {
+      const rough = Math.sign(sine(116 * t)) + Math.sign(sine(123 * t));
+      soft += (rough - soft) * Math.min(1, 12000 / rate); // takes the harsh edge off
+      return soft * Math.min(1, t / 0.01, (0.75 - t) / 0.08);
+    });
+    // Lower than the others: a steady tone sounds far louder than claps and pops.
+    return level(track, 0.35);
+  },
+
   /** A roomful of hands that swells and dies away. */
   applause(rate) {
     const track = new Float32Array(Math.floor(2.5 * rate));
