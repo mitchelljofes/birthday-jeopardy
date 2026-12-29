@@ -49,6 +49,7 @@ async function join(room, name) {
   note.textContent = 'Joining…';
   const state = parseState(await sync.get(`rooms/${room}/state`));
   if (!state) { note.textContent = `No game found for ${room}. Check the code on the TV.`; return; }
+  if (state.game === 'portraits') { location.href = `portraits/?room=${room}`; return; }
   const players = (await sync.get(`rooms/${room}/players`)) || {};
   // Same name as before means the same seat, so a closed tab can rejoin.
   const existing = Object.entries(players).find(([, p]) => p.name.toLowerCase() === name.toLowerCase());

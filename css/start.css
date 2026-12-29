@@ -26,6 +26,7 @@
 .poster:active { transform: translateY(-1px); box-shadow: 0 6px 12px #04201e99; }
 .poster:focus-visible { outline: 5px solid var(--accent); outline-offset: 5px; }
 .poster.busy { cursor: progress; }
+a.poster { text-decoration: none; }
 .scene { position: relative; display: block; flex: 1; min-height: 8rem; overflow: hidden; background: var(--plum); }
 .scene svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .main .scene { min-height: clamp(14rem, 30vw, 24rem); }

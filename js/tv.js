@@ -155,7 +155,10 @@ try {
     askForCode('Enter the room code from the host screen');
   } else {
     sync.on(`rooms/${code}/state`, (text) => {
-      view = parseState(text);
+      const next = parseState(text);
+      // Another game is using this room, so hand the TV over to its screen.
+      if (next?.game === 'portraits') return location.replace(`portraits/tv.html?room=${code}`);
+      view = next;
       if (view) render();
       else askForCode(`No game found for ${code}. Check the code.`);
     });

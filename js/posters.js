@@ -49,6 +49,16 @@ const open = (sun) => scene(`
   <path fill="#d95d4e" d="M0 300c180-60 320 30 500-8s210-44 288-14v74H0z"/>
   <path fill="#14867a" d="M0 332c200-44 330 18 500-8s200-24 288-4v32H0z"/>`);
 
+// Family Portraits: a gallery wall of crooked frames.
+const frame = (x, y, w, h, turn, fill) => `<g transform="translate(${x} ${y}) rotate(${turn})">
+  <path fill="#f4f7f2" d="M${-w / 2} ${-h / 2}h${w}v${h}h-${w}z"/><path fill="${fill}" d="M${-w / 2 + 12} ${-h / 2 + 12}h${w - 24}v${h - 24}h-${w - 24}z"/>
+  <circle cy="${-h * .09}" r="${w * .17}" fill="#2b1b3f"/><path fill="#2b1b3f" d="M${-w * .28} ${h / 2 - 12}q${w * .28}-${h * .42} ${w * .56} 0z"/></g>`;
+const gallery = scene(`
+  <rect width="788" height="352" fill="#d95d4e"/>
+  ${frame(190, 190, 190, 230, -7, '#f7b5a0')}
+  ${frame(598, 196, 180, 220, 8, '#8fe3c4')}
+  ${frame(394, 168, 210, 260, 2, 'var(--accent)')}`);
+
 const stamps = (art) => {
   const shown = art.filter(Boolean).slice(0, 6);
   return shown.length ? `<span class="stamps" aria-hidden="true">${shown.map((src) => `<span>${picture(src)}</span>`).join('')}</span>` : '';
@@ -59,6 +69,14 @@ function artwork({ mode, art = [], color }) {
   if (mode === 'test') return dawn;
   return open(safeColor(color) || 'var(--accent)') + stamps(art);
 }
+
+const portraitsPoster = `<a class="poster" href="portraits/host.html">
+  <span class="scene">${gallery}</span>
+  <span class="caption">
+    <span><span class="title">Family Portraits</span><span class="detail">Most likely to, and who said it</span></span>
+    <span class="go">Start</span>
+  </span>
+</a>`;
 
 function poster(game, main) {
   return `<button type="button" class="poster${main ? ' main' : ''}" data-do="begin" data-mode="${game.mode}">
@@ -87,7 +105,7 @@ export function startScreen(games, { fileLoaded }) {
     <p id="startproblem" role="alert"></p>
     <div class="posters" data-count="${games.length}">
       ${poster(first, true)}
-      <div class="others">${others.map((game) => poster(game, false)).join('')}</div>
+      <div class="others">${others.map((game) => poster(game, false)).join('')}${portraitsPoster}</div>
     </div>
     <div class="extras">
       <a href="build.html">Make your own game</a>

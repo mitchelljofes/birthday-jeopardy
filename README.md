@@ -126,3 +126,15 @@ rules back before the next family game.
 
 No build step. Run `python -m http.server` in this folder and open
 `http://localhost:8000/`. Open `tests.html` there to check the game rules.
+
+## Family Portraits
+
+A second game, started from the poster on the host page or at `portraits/host.html`.
+Three or more players, and the host plays too from a phone.
+
+- **Most likely to:** everyone votes for a person. The most votes (at least two) earns that title.
+- **Who said it?** everyone answers a prompt, then guesses who wrote each answer.
+- **Portraits:** at the end each player gets a card with their titles, photo and one of their answers. The host screen can print them.
+
+Prompts live in `portraits/prompts.json` in three moods, and the host can type one on the night.
+Checks are at `portraits/tests.html`.

@@ -1,0 +1,66 @@
+{
+  "likely": {
+    "sweet": [
+      "remember everyone's birthday",
+      "drop everything to help you move",
+      "cry at a wedding speech",
+      "cook for the whole family without being asked",
+      "become the family storyteller at 90",
+      "adopt every stray animal they meet",
+      "give the best advice",
+      "make a stranger's day",
+      "still be laughing at the same joke in ten years",
+      "keep a box of old birthday cards"
+    ],
+    "roast": [
+      "get lost with the map open",
+      "fall asleep during the movie they picked",
+      "lose their phone while holding it",
+      "burn water",
+      "argue with the GPS and lose",
+      "tell the same story twice in one evening",
+      "buy a gadget and use it once",
+      "show up late with a very good excuse",
+      "peek at their presents",
+      "survive a zombie apocalypse by sheer luck",
+      "cheat at board games and deny it",
+      "say \"I'm not competitive\" and then flip the board"
+    ],
+    "spicy": [
+      "fake being sick to skip a family event",
+      "start an argument at the holiday table",
+      "text the rude message to the person it's about",
+      "get banned from family game night",
+      "get kicked out of a wedding",
+      "re-gift your present back to you",
+      "have a tattoo they regret by morning",
+      "talk their way out of a speeding ticket",
+      "become the villain on a reality show",
+      "pretend not to see you in the grocery store"
+    ]
+  },
+  "said": {
+    "sweet": [
+      "Your favorite memory with someone in this room",
+      "The best advice you've ever been given",
+      "A smell or taste that takes you straight back to being a kid",
+      "Something small that always makes your day",
+      "The thing you're proudest of from this year"
+    ],
+    "roast": [
+      "The worst gift you've ever received",
+      "A food you only pretend to like",
+      "The most pointless thing you've spent real money on",
+      "Your most useless talent",
+      "The song you'd be embarrassed to be caught singing",
+      "What you wanted to be when you grew up"
+    ],
+    "spicy": [
+      "Something you did as a teenager that your parents still don't know",
+      "A white lie you've told someone in this room",
+      "The most trouble you've ever been in",
+      "An unpopular opinion you'll defend to the end",
+      "The pettiest thing you've ever done"
+    ]
+  }
+}

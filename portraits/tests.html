@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Family Portraits checks</title></head>
+<body>
+<h1 id="summary">Running…</h1>
+<pre id="log"></pre>
+<script type="module">
+import { apply, newNight, portraits, publicView, submissionKey, tidyPrompt } from './rules.js';
+
+const results = [];
+const check = (label, ok) => results.push([!!ok, label]);
+
+let s = newNight('ABCD');
+const go = (action) => { const before = s; s = apply(s, action); return s !== before; };
+const players = (n) => Object.fromEntries(['a', 'b', 'c', 'd'].slice(0, n).map((id, i) => [id, { name: id.toUpperCase(), joinedAt: i }]));
+
+go({ type: 'players', players: players(2) });
+check('needs three players to start', !go({ type: 'start' }));
+go({ type: 'players', players: players(4) });
+check('starts with four', go({ type: 'start' }) && s.phase === 'pick');
+check('typed prompts are tidied', tidyPrompt('likely', 'Who is most likely to nap?') === 'nap');
+
+go({ type: 'ask', kind: 'likely', text: 'burn water', id: 'likely:roast:3' });
+check('a vote round opens', s.phase === 'likely_vote' && submissionKey(s).startsWith('v-') && s.used.length === 1);
+const hidden = JSON.stringify(publicView(s, { submissions: { a: 'b', b: 'c' } }));
+check('votes stay secret while voting', !hidden.includes('"counts"') && publicView(s, { submissions: { a: 'b' } }).submitted.join() === 'a');
+check('nothing to count yet', !go({ type: 'tally', votes: {} }));
+go({ type: 'tally', votes: { a: 'b', b: 'c', c: 'b', d: 'b', zz: 'a' } });
+check('most votes wins the title', s.likely[0].winners.join() === 'b' && s.likely[0].counts.b === 3 && !s.likely[0].counts.a);
+check('a second tap changes nothing', !go({ type: 'tally', votes: { a: 'a' } }));
+go({ type: 'drop' });
+
+go({ type: 'ask', kind: 'likely', text: 'get lost' });
+go({ type: 'tally', votes: { a: 'b', b: 'c', c: 'd', d: 'a' } });
+check('one vote each means no winner', s.likely[1].winners.length === 0);
+go({ type: 'drop' });
+
+go({ type: 'ask', kind: 'said', text: 'Worst gift?' });
+check('guessing needs two answers', !go({ type: 'collect', answers: { a: 'socks' } }));
+go({ type: 'collect', answers: { a: 'socks', b: ' a rock ', c: '   ', zz: 'x' } });
+check('only real answers are queued', s.phase === 'said_guess' && s.queue.length === 2 && s.answers.b === 'a rock');
+const author = s.queue[0];
+const view = publicView(s);
+check('the author is not published while guessing', view.reveal === undefined && !('author' in view.answer) && view.answer.of === 2);
+const others = s.order.filter((id) => id !== author);
+go({ type: 'unmask', guesses: { [others[0]]: author, [others[1]]: others[0], [author]: others[0] } });
+check('right guesses score, the author’s decoy does not', s.points[others[0]] === 1 && !s.points[author] && s.fooled[author] === 1);
+check('reveal names the author', publicView(s).reveal.author === author);
+go({ type: 'nextAnswer' });
+check('moves to the next answer', s.phase === 'said_guess' && s.idx === 1);
+go({ type: 'skipAnswer' });
+check('skipping the last answer ends the round', s.phase === 'pick');
+
+check('finishes with portraits', go({ type: 'finish' }) && s.phase === 'cards');
+const cards = publicView(s).cards;
+check('every player gets at least one title', cards.length === 4 && cards.every((c) => c.titles.length));
+check('the winner’s card carries the title', cards.find((c) => c.id === 'b').titles.includes('Most likely to burn water'));
+check('the best guesser is named', cards.find((c) => c.id === others[0]).titles.includes('Knows the family best'));
+check('the quote is on the author’s card', cards.find((c) => c.id === author).quote.prompt === 'Worst gift?');
+check('can carry on after the cards', go({ type: 'more' }) && s.phase === 'pick');
+
+go({ type: 'ask', kind: 'said', text: 'Food?' });
+go({ type: 'collect', answers: { a: 'kale', b: 'okra' } });
+go({ type: 'remove', id: s.queue[0] });
+check('removing the author moves on', s.idx === 1 && s.order.length === 3 && portraits(s).length === 3);
+
+const bank = await (await fetch('prompts.json', { cache: 'no-store' })).json();
+check('every mood has prompts for both rounds', ['likely', 'said'].every((k) => ['sweet', 'roast', 'spicy'].every((l) => bank[k][l].length >= 5)));
+
+const failed = results.filter(([ok]) => !ok);
+document.querySelector('#summary').textContent = failed.length ? `${failed.length} of ${results.length} checks FAILED` : `All ${results.length} checks passed`;
+document.querySelector('#log').textContent = results.map(([ok, label]) => `${ok ? 'pass' : 'FAIL'}  ${label}`).join('\n');
+</script>
+</body>
+</html>
