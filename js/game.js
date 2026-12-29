@@ -2,6 +2,7 @@
 // The host holds the full private state; publicView() is the only thing
 // that ever leaves the host device, so secrets are filtered in one place.
 import { stamp } from './effects.js';
+import { surveyCategory } from './survey.js';
 
 export const FINAL_SECONDS = 30;
 // Buzzers open by themselves this long after a clue appears, so it can be read out.
@@ -70,7 +71,11 @@ function shuffle(list, rand) {
 
 const keysOf = (categories) => categories.flatMap((cat, c) => cat.clues.map((_, r) => `${c}-${r}`));
 /** The board being played: the second one once Double Jeopardy has started. */
-const boardOf = (s) => (s.round === 2 ? s.bank.double.categories : s.bank.categories);
+function boardOf(s) {
+  if (s.round === 2) return s.bank.double.categories;
+  // The family survey's category lives in the state, so Undo can take it away.
+  return s.survey ? [...s.bank.categories, s.survey] : s.bank.categories;
+}
 const daily = (s, key) => key === s.dd || key === s.dd2;
 
 export function newGame(bank, { mode, code, players = {}, order = [] }, rand = Math.random) {
@@ -107,6 +112,7 @@ export const everyonePicked = (s, picks = {}) =>
 
 /** Where phones drop their picks, wagers and answers for the current step. */
 export function submissionKey(s) {
+  if (s.phase === 'lobby' && s.poll) return `sv-${s.poll.id}`;
   if (s.phase === 'choices') return `ch-${s.roundId}`;
   if (s.phase === 'dd_wager') return `dd-${s.roundId}`;
   if (s.phase === 'final_wager') return `fw-${s.final.id}`;
@@ -130,9 +136,20 @@ const judged = (s, now, id, right) => { s.fx = stamp(s.fx, now, right ? [id] : [
 // Each action returns false when it does not apply to the current step,
 // which makes double taps harmless.
 const actions = {
-  start(s, _a, rand) {
+  // Sets or clears the family survey. An unchanged question keeps its answers.
+  poll(s, { questions = [] }, rand) {
+    if (s.phase !== 'lobby') return false;
+    const before = s.poll?.questions ?? [];
+    const texts = questions.map((text) => String(text).trim().slice(0, 140)).filter(Boolean);
+    s.poll = texts.length ? {
+      id: s.poll?.id ?? randomId(rand),
+      questions: texts.map((text) => before.find((q) => q.text === text) ?? { id: randomId(rand), text }),
+    } : null;
+  },
+  start(s, { answers }, rand) {
     if (s.phase !== 'lobby' || !s.order.length) return false;
     s.phase = 'board';
+    if (s.poll) s.survey = surveyCategory(s.poll.questions, answers, s.players, s.order, rand);
     if (!s.players[s.picker]) s.picker = s.order[Math.floor(rand() * s.order.length)];
   },
   setPicker(s, { id }) {
@@ -152,6 +169,8 @@ const actions = {
     s.choiceOrder = null;
     s.brownies = {};
     s.roundId = randomId(rand);
+    const { by } = currentClue(s);
+    if (by) s.locked[by] = true; // nobody guesses their own survey answer
     if (daily(s, key)) s.phase = 'dd_wager';
     else countdown(s, now);
   },
@@ -193,12 +212,15 @@ const actions = {
   scoreChoices(s, { picks = {}, now }) {
     if (s.phase !== 'choices') return false;
     s.outcome = [];
-    const half = Math.round(currentClue(s).value / 2);
-    for (const id of s.order) {
+    const { value, by } = currentClue(s);
+    const half = Math.round(value / 2);
+    // Whoever wrote a survey answer picks too, so as not to give it away, for nothing.
+    const guessers = s.order.filter((id) => id !== by);
+    for (const id of guessers) {
       if (s.choiceOrder[picks[id]] === 0) addScore(s, id, half);
     }
     const right = s.outcome.map((o) => o.id);
-    const wrong = s.order.filter((id) => picks[id] != null && !right.includes(id));
+    const wrong = guessers.filter((id) => picks[id] != null && !right.includes(id));
     if (right.length || wrong.length) s.fx = stamp(s.fx, now, right, wrong);
     s.phase = 'reveal';
   },
@@ -313,7 +335,7 @@ export function apply(state, action, rand = Math.random) {
   // Removing a player cannot be undone: their phone has been signed out.
   // Buzzers opening is automatic, so it is not a step anyone can undo.
   if (action.type === 'remove') next.history = [];
-  else if (action.type !== 'openBuzzers') next.history = [...state.history, snapshot(state)].slice(-HISTORY_LIMIT);
+  else if (!['openBuzzers', 'poll'].includes(action.type)) next.history = [...state.history, snapshot(state)].slice(-HISTORY_LIMIT);
   return next;
 }
 
@@ -370,6 +392,7 @@ export function publicView(s, live = {}) {
 
   if (s.fx) view.fx = s.fx;
   if (s.round === 2) view.round = 2;
+  if (s.phase === 'lobby' && s.poll) view.poll = s.poll;
 
   const clue = currentClue(s);
   if (clue) {
@@ -381,6 +404,7 @@ export function publicView(s, live = {}) {
       daily: daily(s, `${s.clue.c}-${s.clue.r}`),
     };
     if (s.phase !== 'dd_wager') view.clue.text = clue.clue;
+    if (clue.survey) view.clue.survey = clue.survey;
     if (s.phase === 'choices' || (s.phase === 'reveal' && s.choiceOrder)) {
       view.clue.choices = s.choiceOrder.map((i) => clue.choices[i]);
       if (clue.choicePrompt) view.clue.choicePrompt = clue.choicePrompt;

@@ -20,6 +20,10 @@ No code, GitHub account or setup needed.
 into Claude or another AI chat. It drafts the game with you; paste the finished
 game back into the builder. The prompt is also in [`ai-prompt.txt`](ai-prompt.txt).
 
+**Family survey:** before starting, the host can press **Add the survey**. Everyone answers
+three questions on their phone, and up to five answers become a "Who said it?" category.
+It needs answers from at least two people; nobody can score on their own.
+
 A game can also have an optional **Double Jeopardy** round: a second board worth twice
 as much, with two Daily Doubles. Add it at the bottom of the builder.
 
@@ -66,6 +70,8 @@ Open the host page and choose **Test game**. Join with at least two phones and c
 - [ ] Only the first buzz counts, and whoever buzzed gets a ten second countdown
       (the host still decides whether a late answer counts)
 - [ ] Anyone else who taps afterwards shows as 2nd or 3rd
+- [ ] With the family survey on, "Who said it?" appears on the board and the
+      writer of an answer cannot buzz on it
 - [ ] Final Jeopardy plays thinking music, if you pressed **Click for thinking
       music** on the TV
 - [ ] Buzzers open by themselves a few seconds after a clue appears, and the

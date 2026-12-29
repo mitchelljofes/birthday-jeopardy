@@ -97,7 +97,8 @@ function screen() {
   switch (view.phase) {
     case 'lobby':
       return brick(4, `<p class="where">${esc(view.title)}</p>
-        <div class="gallery">${view.board.map((cat) => art(cat.art)).join('')}</div>
+        ${view.poll ? '<p class="sub">Answer the family survey on your phone</p>'
+    : `<div class="gallery">${view.board.map((cat) => art(cat.art)).join('')}</div>`}
         <div class="joinrow">
           <figure class="qr">${qrSvg(new URL(`./?room=${view.code}`, location.href).href)}<figcaption>Scan to join</figcaption></figure>
           <div><p class="sub">or go to <b>${esc(new URL('./', location.href).href.replace(/^https?:\/\//, ''))}</b></p>

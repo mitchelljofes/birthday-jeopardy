@@ -13,6 +13,7 @@ import { cues, effects, stamp } from './js/effects.js';
 import { keepAwake } from './js/awake.js';
 import { musicPlayer, tune } from './js/music.js';
 import { checkBytes, qrMatrix, qrSvg } from './js/qr.js';
+import { drawQuestions, surveyCategory } from './js/survey.js';
 
 const results = [];
 const check = (label, ok) => results.push([ok, label]);
@@ -286,6 +287,40 @@ two.double[0].name = '';
 check('a half-done second board is flagged', /Double Jeopardy: Category 1 needs a name/.test(toBank(two).problem));
 two.double[0].clues[0].wrong = ['', '', ''];
 check('the AI can write options for the second board', /"id": "d0-0"/.test(optionRequest(two)) && applyOptions(two, '[{"id":"d0-0","correct":"x","wrong":["a","b","c"]}]') === 1 && two.double[0].clues[0].right === 'x');
+
+// The family survey.
+const bankOfPrompts = await load('portraits/prompts.json');
+const drawn = drawQuestions(bankOfPrompts, 3);
+check('three different survey questions are drawn, none of them spicy', new Set(drawn).size === 3 && drawn.every((t) => !bankOfPrompts.said.spicy.includes(t)) && !drawQuestions(bankOfPrompts, 3, drawn).some((t) => drawn.includes(t)));
+let v = newGame(test, { mode: 'test', code: 'ABCD' });
+const vdo = (action) => { const was = v; v = apply(v, action); return v !== was; };
+vdo({ type: 'players', players: { a: { name: 'Ann' }, b: { name: 'Ben' }, c: { name: 'Cat' }, d: { name: 'Dee' } } });
+vdo({ type: 'poll', questions: ['Worst haircut', 'Best meal'] });
+const [q1, q2] = v.poll.questions;
+check('phones get the questions and somewhere to send answers', publicView(v).poll.questions.length === 2 && submissionKey(v) === `sv-${v.poll.id}` && !v.history.length);
+vdo({ type: 'poll', questions: ['Worst haircut', 'Best trip'] });
+check('an unchanged question keeps its answers, a reworded one does not', v.poll.questions[0].id === q1.id && v.poll.questions[1].id !== q2.id);
+const [w1, w2] = v.poll.questions;
+const sent = { a: { [w1.id]: 'Mullet', [w2.id]: 'Rome' }, b: { [w1.id]: 'Bowl', [w2.id]: 'Paris' }, c: { [w1.id]: 'same', [w2.id]: 'Lake' }, d: { [w1.id]: 'Same', [w2.id]: '  ' } };
+const column = surveyCategory(v.poll.questions, sent, v.players, v.order);
+check('everyone appears once before anyone twice, and shared answers are dropped', column.clues.length === 5 && new Set(column.clues.slice(0, 5).map((q) => q.by)).size === 3 && !column.clues.some((q) => /same/i.test(q.survey.a)) && column.clues.map((q) => q.value).join() === '100,200,300,400,500');
+check('one person is not enough for a category', surveyCategory(v.poll.questions, { a: sent.a }, v.players, v.order) === null);
+v.dd = '2-2';
+vdo({ type: 'start', answers: sent });
+const col = test.categories.length;
+check('the category joins the board without showing any answers', publicView(v).board[col].name === 'Who said it?' && !/Mullet|Bowl|Lake|Rome|Paris/.test(JSON.stringify(publicView(v))));
+vdo({ type: 'undo' });
+check('undo takes the category away again', !v.survey && v.phase === 'lobby' && v.poll);
+vdo({ type: 'start', answers: sent });
+vdo({ type: 'open', c: col, r: 0, now: 1000 });
+const writer = v.survey.clues[0].by;
+vdo({ type: 'openBuzzers' });
+check('the writer of an answer cannot buzz on it', publicView(v).locked.join() === writer && !vdo({ type: 'judge', id: writer, right: true }) && publicView(v).clue.survey.a === v.survey.clues[0].survey.a && publicView(v).clue.answer === undefined);
+vdo({ type: 'showChoices' });
+const correct = v.choiceOrder.indexOf(0);
+vdo({ type: 'scoreChoices', picks: { a: correct, b: correct, c: correct, d: correct }, now: 2000 });
+check('the writer scores nothing from the choices', v.scores[writer] === 0 && v.outcome.length === 3 && !v.fx.wrong.includes(writer));
+check('a game with no survey has the usual board', publicView(apply(apply(newGame(test, { mode: 'test', code: 'A' }), { type: 'players', players: { a: { name: 'Ann' } } }), { type: 'start' })).board.length === col);
 
 // Thinking music.
 const song = tune(8000);

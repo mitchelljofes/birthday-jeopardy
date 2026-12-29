@@ -77,6 +77,8 @@ input, select, textarea {
 .minigrid .tile { min-width: 0; padding: 0; border: 0; border-radius: 6px; background: var(--brick); color: var(--ink); font-size: 1.15rem; }
 .minigrid .tile:disabled { background: var(--plate); color: #6f7d98; }
 .dd { display: block; font: 700 .6rem/1 var(--body); background: var(--white); color: #111b2e; border-radius: 3px; padding: 2px; margin: 0 4px; }
+.survey > * + * { margin-top: .5rem; }
+.survey label { display: flex; flex-direction: column; gap: .2rem; }
 .bonus { display: flex; flex-wrap: wrap; gap: .4rem; }
 .bonus p { flex-basis: 100%; }
 .bonus .btn { min-height: 2.75rem; padding-inline: 1rem; font-size: 1rem; }

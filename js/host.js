@@ -2,6 +2,7 @@ import { apply, boardCleared, clampWager, currentClue, everyonePicked, newGame, 
 import { listGames, toBank } from './draft.js';
 import { safeImage } from './face.js';
 import { effects } from './effects.js';
+import { drawQuestions, surveyAnswers } from './survey.js';
 import { keepAwake } from './awake.js';
 import { hubScreen, jeopardyScreen } from './posters.js';
 import { connect } from './sync.js';
@@ -21,6 +22,8 @@ let ddDraft = '';
 let autoReveal = { round: null, at: 0 };
 let confirming = null;
 let localBank = null;
+let questionBank = null;
+let typed = {}; // survey questions part way through being reworded
 const react = effects('host', () => sync.now());
 
 function load() {
@@ -157,7 +160,38 @@ function playerList() {
 /** The line under a poster's title. */
 const inside = ({ categories: { length: n }, double }) =>
   `${n} ${n === 1 ? 'category' : 'categories'}${double ? ', Double Jeopardy' : ''} and a final`;
-const boardNow = () => (state.round === 2 ? state.bank.double.categories : state.bank.categories);
+function boardNow() {
+  if (state.round === 2) return state.bank.double.categories;
+  return state.survey ? [...state.bank.categories, state.survey] : state.bank.categories;
+}
+
+async function newQuestions() {
+  try {
+    questionBank ??= await (await fetch('portraits/prompts.json')).json();
+  } catch {
+    return banner('Could not load the survey questions. Check your internet and try again.');
+  }
+  typed = {};
+  dispatch({ type: 'poll', questions: drawQuestions(questionBank, 3, state.poll?.questions.map((q) => q.text)) });
+}
+
+/** Takes the typed answers back out of the database. */
+function forgetSurvey() {
+  if (!state.poll) return;
+  state.order.forEach((id) => sync.set(`rooms/${state.code}/inbox/sv-${state.poll.id}/${id}`, null));
+}
+
+function surveyPanel() {
+  if (!state.poll) {
+    return `<div class="survey"><p><b>Family survey</b> (optional). Everyone answers on their phone, and it becomes a "Who said it?" category.</p>
+      ${act('Add the survey', 'survey', 'small')}</div>`;
+  }
+  const sent = live().submissions;
+  const answered = state.order.filter((id) => surveyAnswers(state.poll.questions, sent[id]).length).length;
+  return `<div class="survey"><p><b>Family survey:</b> ${answered} of ${state.order.length} have answered. Start the game once they are done. It takes two people's answers to make the category.</p>
+    ${state.poll.questions.map((q, i) => `<label>Question ${i + 1}<input id="sq${i}" data-question="${i}" maxlength="140" value="${esc(typed[i] ?? q.text)}"></label>`).join('')}
+    ${act('Different questions', 'survey', 'small')} ${act('No survey', 'nosurvey', 'small')}</div>`;
+}
 
 /** A poster for a game built on this device. Unfinished ones open in the builder. */
 function ownPoster({ id, draft }) {
@@ -221,6 +255,7 @@ function phaseScreen() {
         <p>TV: open <a href="tv.html?room=${s.code}" target="_blank">the main screen</a>, or enter the code there.<br>
         Phones: open <b>${esc(new URL('./', location.href).href)}</b></p>
         ${playerList()}
+        ${surveyPanel()}
         ${actions(state.order.length ? act('Start the game', 'start') : '<button class="btn primary" disabled>Waiting for players</button>')}`;
     case 'board': {
       const weight = boardCleared(s) ? 'primary' : 'quietly';
@@ -241,9 +276,11 @@ function phaseScreen() {
         return `${card}<p class="step buzzed">${name(id)} buzzed first.${left}</p>${next ? `<p class="step">${next}</p>` : ''}
           ${actions(act('Right', 'judge', 'right', { id, right: 1 }), act('Wrong', 'judge', 'wrong', { id, right: 0 }))}`;
       }
-      const out = Object.keys(s.locked).map(name).join(', ');
+      // Not listed as out: whoever wrote a survey answer.
+      const out = Object.keys(s.locked).filter((other) => other !== clue.by).map(name).join(', ');
       const status = open ? 'Buzzers are open.' : `Read it aloud. Buzzers open by themselves in <span class="countdown" data-ends="${s.opensAt}"></span>.`;
-      return `${card}<p class="step">${status}${out ? ` Out on this clue: ${out}.` : ''}</p>
+      const author = clue.by ? ` ${name(clue.by)} wrote it, so they sit out.` : '';
+      return `${card}<p class="step">${status}${out ? ` Out on this clue: ${out}.` : ''}${author}</p>
         ${clue.choices
           ? actions(act('Show choices', 'showChoices'), act('Reveal answer, no points', 'reveal', 'quietly'))
           : actions(act('Reveal answer, no points', 'reveal'))}`;
@@ -335,9 +372,10 @@ function render() {
   react(state.fx);
   keepAwake();
   const focused = document.activeElement?.id;
-  if (paint(main, phaseScreen()) && focused === 'ddwager') {
-    const field = $('#ddwager');
+  if (paint(main, phaseScreen()) && (focused === 'ddwager' || focused?.startsWith('sq'))) {
+    const field = $(`#${focused}`);
     field?.focus();
+    if (field?.type === 'text') field.setSelectionRange(field.value.length, field.value.length);
   }
   paint(tools, toolsPanel());
   tick();
@@ -416,11 +454,18 @@ document.addEventListener('click', (event) => {
     case 'begin': return setOff(target, mode);
     case 'again':
       if (inTools && !confirmed(`again-${mode}`)) return;
+      forgetSurvey();
       return begin(mode, true);
+    case 'survey': return newQuestions();
+    case 'nosurvey':
+      forgetSurvey();
+      return dispatch({ type: 'poll', questions: [] });
+    case 'start': return dispatch({ type, answers: live().submissions });
     case 'newroom':
       if (inTools && !confirmed('newroom')) return;
       stopListening.forEach((stop) => stop());
-      // Closing a game also deletes the players' photos and signatures.
+      // Closing a game also deletes the players' photos, signatures and survey answers.
+      forgetSurvey();
       state.order.forEach((player) => sync.set(`rooms/${state.code}/players/${player}`, null));
       localStorage.removeItem(SAVE_KEY);
       state = null;
@@ -449,6 +494,13 @@ window.addEventListener('hashchange', () => {
 
 document.addEventListener('change', async (event) => {
   if (event.target.matches('[data-picker]')) dispatch({ type: 'setPicker', id: event.target.value });
+  const { question } = event.target.dataset;
+  if (question !== undefined && state?.poll) {
+    const questions = state.poll.questions.map((q) => q.text);
+    questions[question] = event.target.value;
+    delete typed[question];
+    dispatch({ type: 'poll', questions });
+  }
   if (event.target.id === 'bankfile') {
     const file = event.target.files[0];
     if (!file) return;
@@ -467,6 +519,7 @@ document.addEventListener('change', async (event) => {
 
 document.addEventListener('input', (event) => {
   if (event.target.id === 'ddwager') ddDraft = event.target.value;
+  if (event.target.dataset.question !== undefined) typed[event.target.dataset.question] = event.target.value;
 });
 
 try {

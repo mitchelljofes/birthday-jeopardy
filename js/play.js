@@ -5,6 +5,7 @@ import { randomId, wagerMax } from './game.js';
 import { safeImage, squarePhoto, trimmedSignature } from './face.js';
 import { effects } from './effects.js';
 import { keepAwake } from './awake.js';
+import { SURVEY_ANSWER_LIMIT, surveyAnswers } from './survey.js';
 
 const top = $('#who');
 const stage = $('#stage');
@@ -139,6 +140,24 @@ async function saveFace(key, value) {
   await sync.set(`rooms/${code}/players/${me.id}/${key}`, value || null);
 }
 
+// The questions only; answers are put back afterwards, so typing is never redrawn.
+const surveyForm = () => `<form id="survey">
+  ${view.poll.questions.map((q) => `<label>${esc(q.text)}<input data-q="${esc(q.id)}" maxlength="${SURVEY_ANSWER_LIMIT}" autocomplete="off"></label>`).join('')}
+  <p>These can turn up on the board. They save as you type.</p></form>`;
+
+function fillSurvey() {
+  for (const box of stage.querySelectorAll('[data-q]')) {
+    if (!box.value) box.value = recall(`sv-${box.dataset.q}`) ?? '';
+  }
+}
+
+/** Whether the survey answer on screen is the one this phone typed. */
+const wroteIt = () => {
+  const quote = view.clue?.survey;
+  return !!quote && surveyAnswers([{ id: quote.q }], { [quote.q]: recall(`sv-${quote.q}`) })[0]?.said === quote.a;
+};
+const sitOut = () => buzzer(wroteIt() ? 'This one is yours. Keep a straight face.' : 'You\'re out on this clue', false);
+
 function wagerForm(key, max, intro) {
   const current = recall(key);
   return `${intro}<form id="wager" data-key="${key}">
@@ -152,7 +171,9 @@ function screen() {
   const clue = view.clue;
   switch (view.phase) {
     case 'lobby':
-      return message('You\'re in', 'Add a photo or signature if you like, then watch the TV.') + faceEditor;
+      return view.poll
+        ? message('You\'re in', 'Answer the family survey while you wait.') + surveyForm() + faceEditor
+        : message('You\'re in', 'Add a photo or signature if you like, then watch the TV.') + faceEditor;
     case 'board':
       if (editing) return `${faceEditor}<button type="button" class="btn primary" id="doneface">Done</button>`;
       return (view.round === 2 ? '<p>Double Jeopardy</p>' : '') + (view.picker === me.id
@@ -160,10 +181,10 @@ function screen() {
         : message(`${name(view.picker)} is picking`))
         + '<button type="button" class="btn quietly" id="editface">Change photo or signature</button>';
     case 'clue':
-      if (view.locked.includes(me.id)) return buzzer('You\'re out on this clue', false);
+      if (view.locked.includes(me.id)) return sitOut();
       return buzzer(`Get ready. Buzzers open in <b class="countdown" data-ends="${view.opensAt}"></b>`, false);
     case 'buzzing':
-      if (view.locked.includes(me.id)) return buzzer('You\'re out on this clue', false);
+      if (view.locked.includes(me.id)) return sitOut();
       if (view.buzzedBy === me.id) return message('You buzzed first', 'Say your answer out loud.')
         + (view.answerBy ? `<p class="clock" data-ends="${view.answerBy}"></p>` : '');
       {
@@ -175,7 +196,8 @@ function screen() {
       }
     case 'choices': {
       const picked = recall(`ch-${view.roundId}`);
-      return `${clue.choicePrompt ? `<p>${esc(clue.choicePrompt)}</p>` : '<p>Pick one. Right answers get half points.</p>'}
+      const prompt = wroteIt() ? 'That one is yours. Tap any name so nobody can tell.' : clue.choicePrompt;
+      return `${prompt ? `<p>${esc(prompt)}</p>` : '<p>Pick one. Right answers get half points.</p>'}
         <div class="choices">${clue.choices.map((text, i) => `<button type="button" class="choice c${[0, 3, 4, 5][i]} ${picked === i ? 'picked' : ''}" data-choice="${i}">${esc(text)}</button>`).join('')}</div>`;
     }
     case 'reveal': {
@@ -220,6 +242,7 @@ function render() {
   if (view.phase === 'final_answer' && $('#final')?.dataset.key === `fa-${view.final.id}`) return tick();
   paint(stage, screen());
   fillEditor();
+  fillSurvey();
   tick();
 }
 
@@ -329,6 +352,12 @@ stage.addEventListener('pointerup', lift);
 stage.addEventListener('pointercancel', lift);
 
 stage.addEventListener('input', (event) => {
+  if (event.target.dataset.q !== undefined && view.poll) {
+    remember(`sv-${event.target.dataset.q}`, event.target.value);
+    const answers = view.poll.questions.map((q) => [q.id, recall(`sv-${q.id}`) ?? '']);
+    submit(`sv-${view.poll.id}`, Object.fromEntries(answers));
+    return;
+  }
   if (event.target.id !== 'final') return;
   const { key } = event.target.dataset;
   remember(key, event.target.value);
