@@ -4,7 +4,7 @@ import { $, esc, paint, parseState, practiceNotice, problem, roomFromURL } from 
 import { randomId } from '../js/game.js';
 import { card, face } from './common.js';
 import { editor, fillEditor, keepFace, listenForFace, pictures, savedFace } from './editor.js';
-import { ANSWER_LIMIT } from './rules.js';
+import { ANSWER_LIMIT, BANK_PATH, LEVELS, tidyPrompt } from './rules.js';
 
 const top = $('#who');
 const stage = $('#stage');
@@ -18,6 +18,8 @@ let code = '';
 let me = null; // { id, name }
 let joinedSeen = false;
 let editing = false;
+// A prompt being written for next time.
+const idea = { kind: 'likely', level: 'roast', text: '', added: [] };
 
 const storage = {
   get(key) { try { return JSON.parse(sessionStorage.getItem(key)) ?? null; } catch { return null; } },
@@ -93,6 +95,20 @@ function nameButtons(list, picked) {
     ${face(faces, p)}<span>${esc(p.name)}</span></button>`).join('')}</div>`;
 }
 
+const toggle = (label, value, on, data) => `<button type="button" class="btn small ${on ? 'primary' : ''}" data-${data}="${value}" aria-pressed="${on}">${label}</button>`;
+
+function suggestForm() {
+  const likely = idea.kind === 'likely';
+  return `<form id="suggest">
+    <h2>Add a prompt for next time</h2>
+    <div class="moods" role="group" aria-label="Round type">${toggle('Most likely to', 'likely', likely, 'kind')}${toggle('Who said it?', 'said', !likely, 'kind')}</div>
+    <div class="moods" role="group" aria-label="Mood">${Object.entries(LEVELS).map(([key, label]) => toggle(label, key, idea.level === key, 'level')).join('')}</div>
+    <label>${likely ? 'Who’s most likely to…' : 'Ask everyone…'}<input name="text" id="idea" maxlength="140" value="${esc(idea.text)}" placeholder="${likely ? 'start a food fight' : 'Your worst holiday memory'}" required></label>
+    <button class="btn primary">Add it</button>
+  </form>
+  <p role="status">${idea.added.length ? `Added: ${idea.added.map(esc).join(' / ')}` : ''}</p>`;
+}
+
 function screen() {
   const { phase, prompt, answer, reveal, roundId } = view;
   switch (phase) {
@@ -129,7 +145,7 @@ function screen() {
     }
     case 'cards': {
       const mine = view.cards.find((c) => c.id === me.id);
-      return mine ? `${card(faces, player(me.id), mine)}<p>Screenshot your card to keep it.</p>` : message('Watch the TV');
+      return `${mine ? `${card(faces, player(me.id), mine)}<p>Screenshot your card to keep it.</p>` : ''}${suggestForm()}`;
     }
     default:
       return message('Watch the TV');
@@ -145,6 +161,8 @@ function render() {
   paint(top, `<span>${face(faces, me)}${esc(me.name)}</span>`);
   // Right after joining, the host has not listed this phone yet.
   if (!self && view.phase !== 'lobby') { paint(stage, message('Joining…', 'Ask the host to check the host screen is open.')); return; }
+  // The same for a prompt idea.
+  if (view.phase === 'cards' && document.activeElement?.id === 'idea') return;
   // Leave the answer box alone while it is being typed in.
   if (view.phase === 'said_write' && document.activeElement?.name === 'answer' && $('#answer')?.dataset.key === `a-${view.roundId}`) return;
   paint(stage, screen());
@@ -164,6 +182,19 @@ stage.addEventListener('submit', async (event) => {
     }
     return;
   }
+  if (form.id === 'suggest') {
+    const text = tidyPrompt(idea.kind, form.elements.text.value);
+    if (!text) return;
+    try {
+      await sync.set(`${BANK_PATH}/${idea.kind}-${idea.level}/${randomId()}`, text);
+    } catch (error) {
+      return problem(error);
+    }
+    idea.added.push(text);
+    idea.text = '';
+    document.activeElement?.blur();
+    return render();
+  }
   if (form.id === 'answer') {
     const text = form.elements.answer.value.trim().slice(0, ANSWER_LIMIT);
     if (!text) return;
@@ -181,12 +212,18 @@ stage.addEventListener('click', async (event) => {
   if (!target) return;
   if (target.id === 'editface') { editing = true; return render(); }
   if (target.id === 'doneface') { editing = false; return render(); }
+  if (target.dataset.kind) { idea.kind = target.dataset.kind; return render(); }
+  if (target.dataset.level) { idea.level = target.dataset.level; return render(); }
   if (target.dataset.pick) {
     const key = `${view.phase === 'likely_vote' ? 'v' : 'g'}-${view.roundId}`;
     remember(key, target.dataset.pick);
     render();
     await submit(key, target.dataset.pick);
   }
+});
+
+stage.addEventListener('input', (event) => {
+  if (event.target.id === 'idea') idea.text = event.target.value;
 });
 
 listenForFace(stage, async (key, value) => {

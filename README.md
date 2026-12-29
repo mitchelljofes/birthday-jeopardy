@@ -145,4 +145,8 @@ Three or more players, and the host plays too from a phone.
 Before starting, the host picks how many rounds of each and which moods. They are drawn at random from
 `portraits/prompts.json` (about 240), with ones already played on that device held back until the rest
 have had a turn. The host can swap a prompt before it shows, or type their own.
+
+Once the portraits are up, players can add prompts from their phones. These are kept in the Firebase
+database (not in this repository), make up to a third of later games while unplayed, and can be removed
+from the host screen.
 Checks are at `portraits/tests.html`.

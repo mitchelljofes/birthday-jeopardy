@@ -5,7 +5,7 @@
 <h1 id="summary">Running…</h1>
 <pre id="log"></pre>
 <script type="module">
-import { another, apply, draw, newNight, portraits, publicView, submissionKey, tidyPrompt } from './rules.js';
+import { another, apply, draw, familyPrompts, withFamily, newNight, portraits, publicView, submissionKey, tidyPrompt } from './rules.js';
 
 const results = [];
 const check = (label, ok) => results.push([!!ok, label]);
@@ -82,6 +82,18 @@ check('the next night avoids what was just played', next.every((p) => !night.som
 const all = bank.likely.sweet.map((t) => `likely:sweet:${t}`);
 check('once all are played, the oldest come back first', draw(bank, { likely: 3, moods: ['sweet'] }, all).every((p) => all.indexOf(p.id) < 3));
 check('a swap never offers one already taken', another(bank, 'likely', ['sweet'], all.slice(1)).id === all[0] && another(bank, 'likely', ['sweet'], all) === null);
+
+const added = familyPrompts({
+  'likely-roast': { a: 'Who is most likely to start a food fight?', b: 'burn water', c: 7 },
+  'said-sweet': { d: 'Your favorite thing about Grandpa' },
+  'junk-roast': { e: 'x' },
+});
+check('family prompts are read, tidied and filtered', added.length === 3 && added[0].text === 'start a food fight' && added[0].key === 'likely-roast/a');
+const merged = withFamily(bank, added);
+check('they join the bank without repeats', merged.likely.roast.length === bank.likely.roast.length + 1 && merged.said.sweet.includes('Your favorite thing about Grandpa'));
+const mineIds = added.map((p) => p.id);
+check('unplayed family prompts turn up', Array.from({ length: 10 }, () => draw(merged, { likely: 6, moods: ['roast'] }, [], Math.random, mineIds)).every((n) => n.some((p) => p.text === 'start a food fight') && n.length === 6));
+check('a spicy-free night keeps to its moods', draw(merged, { likely: 6, moods: ['sweet'] }, [], Math.random, mineIds).every((p) => p.level === 'sweet'));
 
 const failed = results.filter(([ok]) => !ok);
 document.querySelector('#summary').textContent = failed.length ? `${failed.length} of ${results.length} checks FAILED` : `All ${results.length} checks passed`;

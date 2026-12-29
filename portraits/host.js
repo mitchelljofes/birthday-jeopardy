@@ -4,7 +4,7 @@ import { connect } from '../js/sync.js';
 import { $, banner, esc, paint, practiceNotice, problem } from '../js/common.js';
 import { roomCode } from '../js/game.js';
 import { card, face } from './common.js';
-import { another, apply, draw, LEVELS, MIN_PLAYERS, newNight, portraits, publicView, submissionKey } from './rules.js';
+import { another, apply, BANK_PATH, draw, familyPrompts, LEVELS, MIN_PLAYERS, newNight, portraits, publicView, submissionKey, withFamily } from './rules.js';
 
 const SAVE_KEY = 'fp-host';
 const SEEN_KEY = 'fp-seen'; // prompts played on this device, oldest first
@@ -16,6 +16,8 @@ const tools = $('#tools');
 let sync;
 let state = load();
 let prompts = null;
+let family = []; // prompts players added
+let familyOpen = false;
 let remote = { players: {}, inbox: {} };
 let published = '';
 let stopListening = [];
@@ -114,6 +116,18 @@ const KINDS = {
 const toggle = (label, value, on, data) => `<button type="button" class="btn small ${on ? 'primary' : ''}" data-${data}="${value}" aria-pressed="${on}">${label}</button>`;
 const chooser = (title, buttons) => `<div class="choose" role="group" aria-label="${title}"><h2>${title}</h2><div class="moods">${buttons}</div></div>`;
 
+/** Everything there is to draw from, and which of it is the family's. */
+const bank = () => withFamily(prompts, family);
+const ours = () => family.map((p) => p.id);
+
+function familyList() {
+  if (!family.length) return '<p class="quiet">Players can add their own prompts from their phones once the portraits are up.</p>';
+  const rows = family.map((p) => `<li><span>${p.kind === 'likely' ? 'Most likely to ' : ''}${esc(p.text)} <small>${LEVELS[p.level]}</small></span>
+    ${button(confirming === `forget-${p.key}` ? 'Tap again' : 'Remove', { forget: p.key }, 'small')}</li>`);
+  return `<details class="family" ${familyOpen ? 'open' : ''}>
+    <summary>${family.length} ${family.length === 1 ? 'prompt' : 'prompts'} added by your family</summary><ul>${rows.join('')}</ul></details>`;
+}
+
 function setupChoices() {
   const counts = (key) => CHOICES[key].map((n) => toggle(n || 'None', n, setup[key] === n, `count-${key}`)).join('');
   return `${chooser('Most likely to', counts('likely'))}
@@ -163,6 +177,7 @@ function phaseScreen() {
         Phones, yours too: open <b>${esc(new URL('./', location.href).href)}</b></p>
         ${chips()}
         ${setupChoices()}
+        ${familyList()}
         ${actions(short > 0 ? act(`Waiting for ${short} more`, 'start', 'primary', true) : act('Start', 'start', 'primary', !planned()))}`;
     }
     case 'pick':
@@ -195,6 +210,7 @@ function phaseScreen() {
       return `<h1>Family portraits</h1>
         <p>Print them, or save them as a PDF from the print window.</p>
         <div class="portraits">${portraits(s).map((c) => card(remote.players, person(c.id), c)).join('')}</div>
+        ${familyList()}
         ${actions(act('Print the cards', 'print'), act('Play more rounds', 'more', 'secondary'))}`;
     default:
       return '';
@@ -252,7 +268,11 @@ function confirmed(key) {
 document.addEventListener('click', async (event) => {
   const target = event.target.closest('button');
   if (!target) return;
-  const { do: type, id, mood, kind: round, countLikely, countSaid } = target.dataset;
+  const { do: type, id, mood, kind: round, countLikely, countSaid, forget } = target.dataset;
+  if (forget) {
+    if (!confirmed(`forget-${forget}`)) return;
+    return sync.set(`${BANK_PATH}/${forget}`, null);
+  }
   if (countLikely) { setup.likely = Number(countLikely); return render(); }
   if (countSaid) { setup.said = Number(countSaid); return render(); }
   if (mood) {
@@ -268,7 +288,7 @@ document.addEventListener('click', async (event) => {
     case 'print': return window.print();
     case 'start':
       try { localStorage.setItem(SETUP_KEY, JSON.stringify(setup)); } catch { /* private browsing */ }
-      return dispatch({ type, plan: draw(prompts, setup, seen()) });
+      return dispatch({ type, plan: draw(bank(), setup, seen(), Math.random, ours()) });
     case 'ask': {
       const next = state.plan[0];
       markSeen(next.id);
@@ -277,14 +297,14 @@ document.addEventListener('click', async (event) => {
     case 'swap': {
       const next = state.plan[0];
       const taken = [...state.used, ...state.plan.map((p) => p.id)];
-      const item = another(prompts, next.kind, setup.moods, taken, seen());
+      const item = another(bank(), next.kind, setup.moods, taken, seen());
       // Swapped-away prompts count as seen, so they do not come straight back.
       markSeen(next.id);
       return item ? dispatch({ type, item }) : banner('No more prompts like that in the moods you picked.');
     }
     case 'extend': {
       const taken = [...state.used];
-      const items = draw(prompts, { likely: 4, said: 1, moods: setup.moods }, [...seen(), ...taken]);
+      const items = draw(bank(), { likely: 4, said: 1, moods: setup.moods }, [...seen(), ...taken], Math.random, ours());
       return dispatch({ type, items });
     }
     case 'close':
@@ -313,6 +333,10 @@ document.addEventListener('submit', (event) => {
   document.activeElement?.blur();
   dispatch(ask);
 });
+// Remembered so a redraw does not snap the list shut.
+document.addEventListener('toggle', (event) => {
+  if (event.target.classList?.contains('family')) familyOpen = event.target.open;
+}, true);
 document.addEventListener('input', (event) => {
   if (event.target.id === 'owntext') typed = event.target.value;
 });
@@ -323,6 +347,7 @@ try {
   prompts = await fetch('prompts.json', { cache: 'no-store' }).then((r) => r.json());
   try { setup = { ...setup, ...JSON.parse(localStorage.getItem(SETUP_KEY)) }; } catch { /* first time */ }
   if (state) { publish(); listen(); }
+  sync.on(BANK_PATH, (stored) => { family = familyPrompts(stored); render(); });
   render();
   setInterval(() => { if (state) autoNext(); }, 250);
 } catch (error) {

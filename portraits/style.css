@@ -13,6 +13,12 @@
 .own form { display: grid; gap: .6rem; margin-top: .8rem; }
 .own input::placeholder { color: #66728a; }
 .host .actions .btn.quietly:disabled { display: none; }
+.family summary { cursor: pointer; font-weight: 700; }
+.family li { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .5rem 0; border-top: 1px solid #ffffff22; }
+.family li span { min-width: 0; overflow-wrap: anywhere; }
+.family small { color: var(--muted); }
+#suggest .moods { justify-content: center; }
+#suggest h2 { font-size: 1.35rem; }
 .chips li { display: flex; align-items: center; gap: .4rem; }
 .chips .avatar.initial { width: 1.8rem; height: 1.8rem; margin-right: 0; }
 .scores li span { font-weight: 700; }
@@ -80,7 +86,7 @@
 
 @media print {
   .host { background: #fff; color: #111b2e; }
-  .host #toolbox, .host .actions, .host main > p, #banner { display: none !important; }
+  .host #toolbox, .host .actions, .host main > p, .family, #banner { display: none !important; }
   .host main { max-width: none; padding: 0; }
   .host .portraits { grid-template-columns: 1fr 1fr; }
   .portrait { break-inside: avoid; border: 2px solid var(--brick); border-top-width: 1rem; }

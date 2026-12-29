@@ -6,6 +6,8 @@ import { randomId } from '../js/game.js';
 export const LEVELS = { sweet: 'Sweet', roast: 'Playful', spicy: 'Spicy' };
 export const MIN_PLAYERS = 3;
 export const ANSWER_LIMIT = 120;
+// Prompts the family added. Room codes have no vowels, so no game can be "BANK".
+export const BANK_PATH = 'rooms/BANK/inbox';
 
 export const newNight = (code, rand = Math.random) => ({
   game: 'portraits',
@@ -35,6 +37,31 @@ export const tidyPrompt = (kind, text) => {
   return trimmed.replace(/^(who(['’]s| is)\s+)?(the\s+)?(most likely\s+)?(to\s+)?/i, '').replace(/\?+$/, '').trim();
 };
 
+/** What is stored under BANK_PATH, as { "likely-roast": { id: text } }, made into a list. */
+export function familyPrompts(stored) {
+  return Object.entries(stored || {}).flatMap(([group, entries]) => {
+    const [kind, level] = group.split('-');
+    if (!['likely', 'said'].includes(kind) || !LEVELS[level]) return [];
+    return Object.entries(entries || {}).flatMap(([key, value]) => {
+      const text = typeof value === 'string' ? tidyPrompt(kind, value) : '';
+      return text ? [{ kind, level, text, id: `${kind}:${level}:${text}`, key: `${group}/${key}` }] : [];
+    });
+  });
+}
+
+/** The built-in bank with the family's prompts mixed in, without repeats. */
+export function withFamily(bank, family) {
+  const merged = {};
+  const have = new Set(Object.values(bank).flatMap((moods) => Object.values(moods).flat()).map((t) => t.toLowerCase()));
+  for (const kind of ['likely', 'said']) merged[kind] = Object.fromEntries(Object.keys(LEVELS).map((level) => [level, [...(bank[kind]?.[level] || [])]]));
+  for (const { kind, level, text } of family) {
+    if (have.has(text.toLowerCase())) continue;
+    have.add(text.toLowerCase());
+    merged[kind][level].push(text);
+  }
+  return merged;
+}
+
 export function submissionKey(s) {
   const prefix = { likely_vote: 'v', said_write: 'a', said_guess: 'g' }[s.phase];
   return prefix ? `${prefix}-${s.roundId}` : null;
@@ -47,10 +74,17 @@ const pool = (bank, kind, moods) => moods.flatMap((mood) => (bank[kind]?.[mood] 
 /** Random order, but anything played before goes last, the longest ago first. */
 const freshFirst = (list, seen, rand) => shuffle(list, rand).sort((a, b) => seen.indexOf(a.id) - seen.indexOf(b.id));
 
+/** Up to a third of them are the family's own, if there are unplayed ones waiting. */
+function pick(bank, kind, count, moods, seen, rand, ours) {
+  const all = freshFirst(pool(bank, kind, moods), seen, rand);
+  const own = all.filter((p) => ours.includes(p.id) && !seen.includes(p.id)).slice(0, Math.ceil(count / 3));
+  return shuffle([...own, ...all.filter((p) => !own.includes(p))].slice(0, count), rand);
+}
+
 /** A night's rounds: counts per kind, with the longer "who said it" spread out. */
-export function draw(bank, { likely = 0, said = 0, moods = [] }, seen = [], rand = Math.random) {
-  const plan = freshFirst(pool(bank, 'likely', moods), seen, rand).slice(0, likely);
-  const guessing = freshFirst(pool(bank, 'said', moods), seen, rand).slice(0, said);
+export function draw(bank, { likely = 0, said = 0, moods = [] }, seen = [], rand = Math.random, ours = []) {
+  const plan = pick(bank, 'likely', likely, moods, seen, rand, ours);
+  const guessing = pick(bank, 'said', said, moods, seen, rand, ours);
   const gap = plan.length / (guessing.length + 1);
   guessing.forEach((item, i) => plan.splice(Math.round(gap * (i + 1)) + i, 0, item));
   return plan;
