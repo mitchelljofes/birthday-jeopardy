@@ -10,6 +10,7 @@ import { firebaseSync } from './js/sync.js';
 import { applyOptions, blankDraft, fromBank, optionRequest, readGame, toBank, DRAFT_KEY, deleteGame, listGames, saveGame } from './js/draft.js';
 import { roomArt } from './js/game.js';
 import { cues, effects, stamp } from './js/effects.js';
+import { SOUNDS } from './js/sounds.js';
 
 const results = [];
 const check = (label, ok) => results.push([ok, label]);
@@ -150,6 +151,12 @@ screen(stamp(hit, 100, ['a']));
 screen(stamp(hit, 500, ['a']));
 check('a stale result stays quiet', sheets() === 0 && (effects('tv', () => 60000)(null), sheets() === 0));
 clear();
+
+check('each celebration has a sound of a second or more that never clips', ['confetti', 'balloons', 'applause'].every((kind) => {
+  const samples = SOUNDS[kind](8000);
+  const peak = samples.reduce((most, v) => Math.max(most, Math.abs(v)), 0);
+  return samples.length >= 8000 && samples.length <= 32000 && peak > 0.3 && peak <= 1;
+}));
 
 // Family-made games.
 check('the builder keeps a finished game intact', JSON.stringify(toBank(fromBank(party)).bank.categories) === JSON.stringify(party.categories.map((c) => ({ name: c.name, art: c.art, clues: c.clues.map((q) => ({ value: q.value, clue: q.clue, answer: q.answer, talk: q.talk, ...(q.bonus ? { bonus: true } : {}), choices: q.choices, ...(q.choicePrompt ? { choicePrompt: q.choicePrompt } : {}) })) }))));

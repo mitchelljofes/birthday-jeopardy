@@ -185,9 +185,13 @@ img.art { border-radius: 1vh; }
 
 /* ---------- Right and wrong ---------- */
 .fx { position: fixed; inset: 0; z-index: 10; overflow: hidden; pointer-events: none; }
-/* One soft flash, never a strobe. */
-.fx-wrong { background: #e0190a; opacity: 0; animation: fx-flash 1.3s ease-in-out; }
-@keyframes fx-flash { 15%, 40% { opacity: .85; } }
+/* One soft glow round the edges, never a strobe. The middle stays clear. */
+.fx-wrong { opacity: 0; animation: fx-flash 1.3s ease-in-out; }
+.fx-wrong::before {
+  content: ""; position: absolute; inset: clamp(5px, 1.2vmin, 14px); border-radius: clamp(22px, 4.5vmin, 54px);
+  box-shadow: 0 0 0 100vmax #e0190ab3, inset 0 0 clamp(18px, 4.5vmin, 54px) #e0190ae6;
+}
+@keyframes fx-flash { 15%, 45% { opacity: 1; } }
 .fx i { position: absolute; left: var(--x); font-style: normal; line-height: 1; }
 .fx-confetti i {
   top: -5vh; width: clamp(8px, 1.4vmin, 18px); height: clamp(14px, 2.4vmin, 30px); background: var(--colour);
@@ -208,8 +212,10 @@ img.art { border-radius: 1vh; }
 }
 .fx-still i { opacity: 0; animation: fx-fade 2.5s ease-in-out; }
 @keyframes fx-fade { 20%, 80% { opacity: 1; } }
-@keyframes fx-soft { 30%, 60% { opacity: .5; } }
+@keyframes fx-soft { 30%, 60% { opacity: .7; } }
 @media (prefers-reduced-motion: reduce) { .fx-wrong { animation: fx-soft 2s ease-in-out; } }
+
+.soundask { position: fixed; top: 1vh; left: 50%; translate: -50% 0; z-index: 11; }
 
 /* ---------- Game builder ---------- */
 .build main { max-width: 42rem; margin: 0 auto; padding: 1rem; }

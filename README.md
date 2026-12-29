@@ -63,10 +63,10 @@ Open the host page and choose **Test game**. Join with at least two phones and c
 - [ ] Only the first buzz counts
 - [ ] Buzzers open by themselves a few seconds after a clue appears, and the
       question blurs on the TV when someone buzzes
-- [ ] A wrong answer subtracts points, flashes every screen red and reopens the
+- [ ] A wrong answer subtracts points, glows red round every screen and reopens the
       buzzers after the same short countdown
 - [ ] A right answer sends confetti, balloons or applause (taking turns) across
-      the TV and the winner's phone
+      the TV and the winner's phone, each with its own sound
 - [ ] "Show choices" awards half points
 - [ ] The Daily Double appears and only the picker can answer
 - [ ] Final Jeopardy wagers stay hidden until revealed
@@ -77,7 +77,8 @@ Open the host page and choose **Test game**. Join with at least two phones and c
 
 1. On your host device (your phone works well), open the host page and choose
    **Mitch's game**.
-2. On the TV laptop, open the main screen and type the room code.
+2. On the TV laptop, open the main screen and type the room code. If it shows
+   **Click for sound**, click it and check the volume.
 3. Everyone else opens the buzzer address, types the code and their name.
 4. Tap **Start the game**.
 
@@ -89,6 +90,7 @@ Good to know:
 - **Stick to one host device per game.** The game is saved in that browser. A
   refresh is fine; switching to another device mid-game is not. The TV and phones
   can be swapped at any time.
+- An iPhone set to silent stays silent. The glow and pictures still show.
 - A phone that drops out rejoins with the **same name** and keeps its score.
 - **Scores, undo and restart** at the bottom of the host page fixes mistakes.
 - The host screen shows which clue is the Daily Double. Keep it out of sight.

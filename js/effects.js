@@ -1,6 +1,8 @@
-// A red flash for a wrong answer, and confetti, balloons or applause for a right
-// one. Each result carries the time the host judged it, so a refresh, a phone
-// waking up or Undo never plays an old one again.
+// A red glow round the edges for a wrong answer, and confetti, balloons or
+// applause, with sound, for a right one. Each result carries the time the host
+// judged it, so a refresh, a phone waking up or Undo never plays an old one again.
+
+import { listenForSound, playSound } from './sounds.js';
 
 const PARTIES = ['confetti', 'balloons', 'applause'];
 const FRESH_MS = 8000;
@@ -21,6 +23,7 @@ export function cues(fx, who) {
 
 /** Returns a function to call with the latest `fx` on every update. */
 export function effects(who, now) {
+  if (who !== 'host') listenForSound(who === 'tv'); // the host never celebrates
   let seen = null;
   return (fx) => {
     const at = fx?.at || 0;
@@ -61,6 +64,7 @@ function scatter(sheet, count, piece) {
 const between = (low, high, unit) => `${(low + Math.random() * (high - low)).toFixed(2)}${unit}`;
 
 function celebrate(kind) {
+  playSound(kind);
   // Reduced motion gets a few emojis that fade in and out where they are.
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const text = { confetti: '🎉', balloons: '🎈', applause: '👏' }[kind];
