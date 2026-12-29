@@ -1,6 +1,7 @@
 import { apply, boardCleared, clampWager, currentClue, newGame, publicView, roomArt, roomCode, submissionKey, validateBank, wagerMax } from './game.js';
 import { listGames, toBank } from './draft.js';
 import { safeImage } from './face.js';
+import { effects } from './effects.js';
 import { hubScreen, jeopardyScreen } from './posters.js';
 import { connect } from './sync.js';
 import { $, banner, esc, money, paint, practiceNotice, problem, signed, theme } from './common.js';
@@ -17,6 +18,7 @@ let stopListening = [];
 let ddDraft = '';
 let confirming = null;
 let localBank = null;
+const react = effects('host', () => sync.now());
 
 function load() {
   try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; }
@@ -310,6 +312,7 @@ function render() {
     return;
   }
   theme(state.bank.color);
+  react(state.fx);
   const focused = document.activeElement?.id;
   if (paint(main, phaseScreen()) && focused === 'ddwager') {
     const field = $('#ddwager');
@@ -387,7 +390,7 @@ document.addEventListener('click', (event) => {
       sync.set(`rooms/${state.code}/players/${id}`, null);
       return dispatch({ type, id });
     case 'ddShow': return dispatch({ type, wager: $('#ddwager').value });
-    case 'scoreChoices': return dispatch({ type, picks: live().submissions });
+    case 'scoreChoices': return dispatch({ type, picks: live().submissions, now: sync.now() });
     case 'finalClue': return dispatch({ type, wagers: live().submissions, now: sync.now() });
     case 'lockAnswers': return dispatch({ type, answers: live().submissions });
     default:

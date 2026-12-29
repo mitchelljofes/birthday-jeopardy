@@ -3,6 +3,7 @@
 import { connect } from '../js/sync.js';
 import { $, banner, esc, paint, practiceNotice, problem } from '../js/common.js';
 import { roomCode } from '../js/game.js';
+import { effects } from '../js/effects.js';
 import { card, face } from './common.js';
 import { another, apply, BANK_PATH, draw, familyPrompts, LEVELS, MIN_PLAYERS, newNight, portraits, publicView, submissionKey, withFamily } from './rules.js';
 
@@ -26,6 +27,7 @@ let kind = 'likely';
 let typed = '';
 let confirming = null;
 let allIn = { round: '', at: 0 };
+const react = effects('host', () => sync.now());
 
 function load() {
   try {
@@ -236,6 +238,7 @@ function render() {
       <p><a href="../host.html">Back to all games</a></p>`);
     return;
   }
+  react(state.fx);
   const typing = document.activeElement?.id === 'owntext';
   // Do not redraw under someone's thumbs while they write their own prompt.
   if (!(typing && state.phase === 'pick')) paint(main, phaseScreen());
@@ -253,7 +256,7 @@ function autoNext() {
 function run(type, extra = {}) {
   const sent = submissions();
   const input = { tally: { votes: sent }, collect: { answers: sent }, unmask: { guesses: sent } }[type];
-  dispatch({ type, ...input, ...extra });
+  dispatch({ type, ...input, ...extra, now: sync.now() });
 }
 
 // Buttons that throw something away need a second tap.

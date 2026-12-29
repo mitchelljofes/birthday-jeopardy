@@ -183,6 +183,34 @@ img.art { border-radius: 1vh; }
 
 @media (prefers-reduced-motion: reduce) { .btn:active, .stud:active:enabled { transform: none; } .bigbrick .clue.fuzzy { animation: none; } }
 
+/* ---------- Right and wrong ---------- */
+.fx { position: fixed; inset: 0; z-index: 10; overflow: hidden; pointer-events: none; }
+/* One soft flash, never a strobe. */
+.fx-wrong { background: #e0190a; opacity: 0; animation: fx-flash 1.3s ease-in-out; }
+@keyframes fx-flash { 15%, 40% { opacity: .85; } }
+.fx i { position: absolute; left: var(--x); font-style: normal; line-height: 1; }
+.fx-confetti i {
+  top: -5vh; width: clamp(8px, 1.4vmin, 18px); height: clamp(14px, 2.4vmin, 30px); background: var(--colour);
+  animation: fx-fall var(--time) var(--wait) linear both;
+}
+@keyframes fx-fall { to { transform: translate(var(--drift), 112vh) rotate(var(--spin)); } }
+.fx-balloons i {
+  top: 100%; font-size: clamp(3rem, 12vmin, 8rem); filter: hue-rotate(var(--hue));
+  animation: fx-rise var(--time) var(--wait) ease-in both;
+}
+@keyframes fx-rise { to { transform: translate(var(--drift), calc(-100vh - 130%)); } }
+.fx-applause i, .fx-still i { top: var(--y); font-size: clamp(2.5rem, 10vmin, 7rem); }
+.fx-applause i { opacity: 0; animation: fx-clap var(--time) var(--wait) ease-out; }
+@keyframes fx-clap {
+  15%, 45%, 75% { opacity: 1; transform: scale(1.2); }
+  30%, 60% { opacity: 1; transform: scale(.85); }
+  100% { opacity: 0; transform: translateY(-8vh); }
+}
+.fx-still i { opacity: 0; animation: fx-fade 2.5s ease-in-out; }
+@keyframes fx-fade { 20%, 80% { opacity: 1; } }
+@keyframes fx-soft { 30%, 60% { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .fx-wrong { animation: fx-soft 2s ease-in-out; } }
+
 /* ---------- Game builder ---------- */
 .build main { max-width: 42rem; margin: 0 auto; padding: 1rem; }
 .build main > * + *, .build form > * + *, .panel > * + *, .clue > * + *, .build fieldset > * + * { margin-top: .8rem; }

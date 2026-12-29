@@ -1,6 +1,7 @@
 // Main screen. It only ever reads the public state the host publishes.
 import { connect } from './sync.js';
 import { safeImage } from './face.js';
+import { effects } from './effects.js';
 import { $, esc, money, paint, parseState, picture, practiceNotice, problem, roomFromURL, signed, theme } from './common.js';
 
 const stage = $('#stage');
@@ -10,6 +11,7 @@ let sync;
 let view = null;
 let photos = {};
 let faces = {};
+const react = effects('tv', () => sync.now());
 
 const name = (id) => esc(view.players.find((p) => p.id === id)?.name ?? '');
 
@@ -122,6 +124,7 @@ function render() {
   $('h1').textContent = view.title;
   document.title = `Main screen - ${view.title}`;
   theme(view.color);
+  react(view.fx);
   paint(stage, screen());
   paint(scores, scoreStrip());
   tick();

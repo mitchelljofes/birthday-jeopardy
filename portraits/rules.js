@@ -2,6 +2,7 @@
 // title card for each player. No screen or network code in here.
 // The host holds the full state; publicView() is all that leaves that device.
 import { randomId } from '../js/game.js';
+import { stamp } from '../js/effects.js';
 
 export const LEVELS = { sweet: 'Sweet', roast: 'Playful', spicy: 'Spicy' };
 export const MIN_PLAYERS = 3;
@@ -172,7 +173,7 @@ const actions = {
     s.roundId = randomId(rand);
     s.phase = 'said_guess';
   },
-  unmask(s, { guesses = {} }) {
+  unmask(s, { guesses = {}, now }) {
     if (s.phase !== 'said_guess') return false;
     const who = author(s);
     const others = s.order.filter((id) => id !== who && s.players[guesses[id]]);
@@ -181,6 +182,7 @@ const actions = {
     s.fooled[who] = (s.fooled[who] || 0) + others.length - right.length;
     s.quotes.push({ id: who, prompt: s.prompt.text, text: s.answers[who] });
     s.last = { right, fooled: others.length - right.length };
+    if (others.length) s.fx = stamp(s.fx, now, right, others.filter((id) => !right.includes(id)));
     s.phase = 'said_reveal';
   },
   nextAnswer(s, _a, rand) {
@@ -267,6 +269,7 @@ export function publicView(s, live = {}) {
     round: s.phase === 'pick' ? s.asked + 1 : s.asked,
     total: s.asked + s.plan.length,
   };
+  if (s.fx) view.fx = s.fx;
   if (!['lobby', 'pick', 'cards'].includes(s.phase)) view.prompt = s.prompt;
   if (s.phase === 'likely_result') view.result = s.likely.at(-1);
   if (s.phase === 'said_guess' || s.phase === 'said_reveal') {

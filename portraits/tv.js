@@ -1,6 +1,7 @@
 // Main screen. It only ever reads the public state the host publishes.
 import { connect } from '../js/sync.js';
 import { $, esc, paint, parseState, practiceNotice, problem, roomFromURL } from '../js/common.js';
+import { effects } from '../js/effects.js';
 import { card, face } from './common.js';
 
 const stage = $('#stage');
@@ -8,6 +9,8 @@ const strip = $('#scores');
 const code = roomFromURL();
 let view = null;
 let faces = {};
+let sync;
+const react = effects('tv', () => sync.now());
 
 const player = (id) => view.players.find((p) => p.id === id) ?? { id, name: 'Someone' };
 const names = (ids) => ids.map((id) => esc(player(id).name)).join(', ');
@@ -63,6 +66,7 @@ function screen() {
 function render() {
   if (!view) return;
   $('#room').textContent = view.code;
+  react(view.fx);
   paint(stage, screen());
   strip.hidden = view.phase === 'cards';
   paint(strip, view.players.map((p) => {
@@ -84,7 +88,7 @@ stage.addEventListener('submit', (event) => {
 });
 
 try {
-  const sync = await connect(problem);
+  sync = await connect(problem);
   if (sync.practice) practiceNotice();
   if (!code) {
     askForCode('Enter the room code from the host screen');

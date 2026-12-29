@@ -3,6 +3,7 @@ import { connect } from '../js/sync.js';
 import { $, esc, paint, parseState, practiceNotice, problem, roomFromURL } from '../js/common.js';
 import { randomId } from '../js/game.js';
 import { card, face } from './common.js';
+import { effects } from '../js/effects.js';
 import { editor, fillEditor, keepFace, listenForFace, pictures, savedFace } from './editor.js';
 import { ANSWER_LIMIT, BANK_PATH, LEVELS, tidyPrompt } from './rules.js';
 
@@ -18,6 +19,7 @@ let code = '';
 let me = null; // { id, name }
 let joinedSeen = false;
 let editing = false;
+let react = () => {};
 // A prompt being written for next time.
 const idea = { kind: 'likely', level: 'roast', text: '', added: [] };
 
@@ -68,6 +70,7 @@ function enter(room, player) {
   me = player;
   joinedSeen = false;
   editing = false;
+  react = effects(me.id, () => sync.now());
   note.textContent = '';
   stops.forEach((stop) => stop());
   stops = [
@@ -154,6 +157,7 @@ function screen() {
 
 function render() {
   if (view.game !== 'portraits') { location.href = `../?room=${code}`; return; }
+  react(view.fx);
   const self = view.players.find((p) => p.id === me.id);
   if (self) joinedSeen = true;
   else if (joinedSeen) return leave('The host removed you from the game.');

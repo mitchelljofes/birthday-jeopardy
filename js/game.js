@@ -1,6 +1,7 @@
 // Game rules. No screen or network code in here.
 // The host holds the full private state; publicView() is the only thing
 // that ever leaves the host device, so secrets are filtered in one place.
+import { stamp } from './effects.js';
 
 export const FINAL_SECONDS = 30;
 // Buzzers open by themselves this long after a clue appears, so it can be read out.
@@ -78,6 +79,7 @@ export function newGame(bank, { mode, code, players = {}, order = [] }, rand = M
     wager: null,
     choiceOrder: null,
     outcome: [],
+    fx: null,
     brownies: {},
     final: null,
     history: [],
@@ -105,6 +107,9 @@ function addScore(s, id, delta) {
   s.scores[id] = (s.scores[id] || 0) + delta;
   s.outcome.push({ id, delta });
 }
+
+// Screens flash or celebrate from this.
+const judged = (s, now, id, right) => { s.fx = stamp(s.fx, now, right ? [id] : [], right ? [] : [id]); };
 
 // Each action returns false when it does not apply to the current step,
 // which makes double taps harmless.
@@ -144,12 +149,14 @@ const actions = {
     if (s.phase === 'dd_clue') {
       if (id !== s.picker) return false;
       addScore(s, id, right ? s.wager : -s.wager);
+      judged(s, now, id, right);
       s.phase = 'reveal';
       return;
     }
     if (s.phase !== 'buzzing' || s.locked[id]) return false;
     const value = currentClue(s).value;
     addScore(s, id, right ? value : -value);
+    judged(s, now, id, right);
     if (right) {
       s.picker = id;
       s.phase = 'reveal';
@@ -167,13 +174,16 @@ const actions = {
     s.outcome = [];
     s.phase = 'choices';
   },
-  scoreChoices(s, { picks = {} }) {
+  scoreChoices(s, { picks = {}, now }) {
     if (s.phase !== 'choices') return false;
     s.outcome = [];
     const half = Math.round(currentClue(s).value / 2);
     for (const id of s.order) {
       if (s.choiceOrder[picks[id]] === 0) addScore(s, id, half);
     }
+    const right = s.outcome.map((o) => o.id);
+    const wrong = s.order.filter((id) => picks[id] != null && !right.includes(id));
+    if (right.length || wrong.length) s.fx = stamp(s.fx, now, right, wrong);
     s.phase = 'reveal';
   },
   reveal(s) {
@@ -227,12 +237,13 @@ const actions = {
     if (s.phase !== 'final_reveal' || s.final.shown) return false;
     s.final.shown = true;
   },
-  judgeFinal(s, { right }) {
+  judgeFinal(s, { right, now }) {
     const f = s.final;
     if (s.phase !== 'final_reveal' || !f.shown) return false;
     const id = f.order[f.idx];
     if (id in f.results) return false;
     f.results[id] = !!right;
+    judged(s, now, id, right);
     const wager = f.wagers[id] || 0;
     s.scores[id] = (s.scores[id] || 0) + (right ? wager : -wager);
   },
@@ -332,6 +343,8 @@ export function publicView(s, live = {}) {
     })),
     submitted: Object.keys(live.submissions || {}).filter((id) => s.players[id]),
   };
+
+  if (s.fx) view.fx = s.fx;
 
   const clue = currentClue(s);
   if (clue) {

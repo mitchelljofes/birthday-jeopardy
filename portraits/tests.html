@@ -5,6 +5,7 @@
 <h1 id="summary">Running…</h1>
 <pre id="log"></pre>
 <script type="module">
+import { cues } from '../js/effects.js';
 import { another, apply, draw, familyPrompts, withFamily, newNight, portraits, publicView, submissionKey, tidyPrompt } from './rules.js';
 
 const results = [];
@@ -51,6 +52,8 @@ const others = s.order.filter((id) => id !== author);
 go({ type: 'unmask', guesses: { [others[0]]: author, [others[1]]: others[0], [author]: others[0] } });
 check('right guesses score, the author’s decoy does not', s.points[others[0]] === 1 && !s.points[author] && s.fooled[author] === 1);
 check('reveal names the author', publicView(s).reveal.author === author);
+const fx = publicView(s).fx;
+check('a right guesser and the TV celebrate, a wrong guesser sees red', cues(fx, others[0]).party && cues(fx, 'tv').party && !cues(fx, others[0]).flash && cues(fx, others[1]).flash && !cues(fx, 'tv').flash && !cues(fx, author).flash);
 go({ type: 'nextAnswer' });
 check('moves to the next answer', s.phase === 'said_guess' && s.idx === 1);
 go({ type: 'skipAnswer' });

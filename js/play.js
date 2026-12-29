@@ -3,6 +3,7 @@ import { connect } from './sync.js';
 import { $, esc, money, paint, parseState, practiceNotice, problem, roomFromURL, signed, theme } from './common.js';
 import { randomId, wagerMax } from './game.js';
 import { safeImage, squarePhoto, trimmedSignature } from './face.js';
+import { effects } from './effects.js';
 
 const top = $('#who');
 const stage = $('#stage');
@@ -16,6 +17,7 @@ let me = null; // { id, name }
 let joinedSeen = false;
 let face = {}; // this player's photo and signature
 let editing = false;
+let react = () => {};
 
 const storage = {
   get(key) { try { return JSON.parse(sessionStorage.getItem(key)) ?? null; } catch { return null; } },
@@ -71,6 +73,7 @@ function enter(room, player) {
   joinedSeen = false;
   editing = false;
   face = {};
+  react = effects(me.id, () => sync.now());
   note.textContent = '';
   sync.get(`rooms/${code}/players/${me.id}`).then((record) => {
     face = { ...onlyPictures(record), ...face };
@@ -195,6 +198,7 @@ function screen() {
 
 function render() {
   theme(view.color);
+  react(view.fx);
   document.title = `Buzzer - ${view.title}`;
   const self = mine();
   if (self) joinedSeen = true;

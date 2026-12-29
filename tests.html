@@ -9,6 +9,7 @@ import { apply, newGame, publicView, validateBank, clampWager, submissionKey } f
 import { firebaseSync } from './js/sync.js';
 import { applyOptions, blankDraft, fromBank, optionRequest, readGame, toBank, DRAFT_KEY, deleteGame, listGames, saveGame } from './js/draft.js';
 import { roomArt } from './js/game.js';
+import { cues, effects, stamp } from './js/effects.js';
 
 const results = [];
 const check = (label, ok) => results.push([ok, label]);
@@ -112,6 +113,43 @@ go({ type: 'finish' });
 check('winner named', publicView(s).winners.join('') === 'c');
 check('state survives save and reload', JSON.stringify(publicView(JSON.parse(JSON.stringify(s)))) === JSON.stringify(publicView(s)));
 check('negative wager input is zero', clampWager(-50, 100) === 0 && clampWager('abc', 100) === 0 && clampWager(900, 800) === 800);
+
+// Red flash and celebrations.
+let f = newGame(test, { mode: 'test', code: 'ABCD' });
+const run = (action) => { f = apply(f, action); return publicView(f).fx; };
+run({ type: 'players', players: { a: { name: 'Ann', joinedAt: 1 }, b: { name: 'Ben', joinedAt: 2 }, c: { name: 'Cat', joinedAt: 3 } } });
+f.dd = '2-2';
+run({ type: 'start' });
+run({ type: 'open', c: 0, r: 0, now: 1000 });
+run({ type: 'openBuzzers' });
+const miss = run({ type: 'judge', id: 'a', right: false, now: 6000 });
+check('a wrong answer flashes every screen', ['host', 'tv', 'a', 'b'].every((who) => cues(miss, who).flash && !cues(miss, who).party));
+run({ type: 'openBuzzers' });
+const hit = run({ type: 'judge', id: 'b', right: true, now: 7000 });
+check('a right answer celebrates on the TV and the winner’s phone only', cues(hit, 'tv').party === 'confetti' && cues(hit, 'b').party === 'confetti' && !cues(hit, 'a').party && !cues(hit, 'host').party && !cues(hit, 'tv').flash);
+check('celebrations take turns', [2, 3, 4].map((parties) => cues({ ...hit, parties }, 'tv').party).join() === 'balloons,applause,confetti');
+run({ type: 'board' });
+run({ type: 'open', c: 0, r: 1, now: 8000 });
+run({ type: 'showChoices' });
+const spot = f.choiceOrder.indexOf(0);
+const mixed = run({ type: 'scoreChoices', picks: { a: spot, b: (spot + 1) % 4 }, now: 9000 });
+check('in a mixed result only those who missed see red', cues(mixed, 'b').flash && !cues(mixed, 'a').flash && !cues(mixed, 'tv').flash && !cues(mixed, 'c').flash && cues(mixed, 'a').party === 'balloons' && cues(mixed, 'tv').party === 'balloons');
+
+const sheets = () => document.querySelectorAll('.fx').length;
+const clear = () => document.querySelectorAll('.fx').forEach((el) => el.remove());
+const screen = effects('tv', () => 10000);
+screen(miss);
+check('opening or refreshing a screen replays nothing', sheets() === 0);
+screen(hit);
+check('a new result plays', sheets() === 1);
+clear();
+screen(hit);
+screen(miss);
+check('the same result, or an older one after Undo, stays quiet', sheets() === 0);
+screen(stamp(hit, 100, ['a']));
+screen(stamp(hit, 500, ['a']));
+check('a stale result stays quiet', sheets() === 0 && (effects('tv', () => 60000)(null), sheets() === 0));
+clear();
 
 // Family-made games.
 check('the builder keeps a finished game intact', JSON.stringify(toBank(fromBank(party)).bank.categories) === JSON.stringify(party.categories.map((c) => ({ name: c.name, art: c.art, clues: c.clues.map((q) => ({ value: q.value, clue: q.clue, answer: q.answer, talk: q.talk, ...(q.bonus ? { bonus: true } : {}), choices: q.choices, ...(q.choicePrompt ? { choicePrompt: q.choicePrompt } : {}) })) }))));
