@@ -61,7 +61,10 @@ Open the host page and choose **Test game**. Join with at least two phones and c
 
 - [ ] Phones join with the room code
 - [ ] Only the first buzz counts
-- [ ] A wrong answer subtracts points and reopens the buzzers
+- [ ] Buzzers open by themselves a few seconds after a clue appears, and the
+      question blurs on the TV when someone buzzes
+- [ ] A wrong answer subtracts points and reopens the buzzers after the same
+      short countdown
 - [ ] "Show choices" awards half points
 - [ ] The Daily Double appears and only the picker can answer
 - [ ] Final Jeopardy wagers stay hidden until revealed

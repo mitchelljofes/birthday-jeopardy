@@ -135,6 +135,10 @@ img.art { border-radius: 1vh; }
 .bigbrick .buzzer { background: var(--accent); color: #17130a; border-radius: 1.2vh; padding: .5vh 3vw; }
 .bigbrick .clue { font-size: min(6.5vh, 4.2vw); line-height: 1.2; max-width: 24em; }
 .bigbrick .sub { font-size: 3.6vh; }
+.bigbrick .clue.fuzzy { filter: blur(.5em); user-select: none; animation: fuzz .15s ease-out; }
+@keyframes fuzz { from { filter: blur(0); } }
+.countdown { font-variant-numeric: tabular-nums; }
+.bigbrick .countdown { font: 400 1.6em var(--display); }
 .bigbrick .shout { font-size: min(10vh, 7vw); line-height: 1.05; overflow-wrap: anywhere; }
 .bigbrick input { font: 400 9vh var(--display); width: 6em; text-align: center; text-transform: uppercase; }
 .roomcode { font-size: min(22vh, 18vw); line-height: 1; letter-spacing: .1em; }
@@ -176,7 +180,7 @@ img.art { border-radius: 1vh; }
 .clock { font: 400 2.4rem var(--display); color: var(--accent); }
 .tv .bigbrick .clock { color: inherit; }
 
-@media (prefers-reduced-motion: reduce) { .btn:active, .stud:active:enabled { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .btn:active, .stud:active:enabled { transform: none; } .bigbrick .clue.fuzzy { animation: none; } }
 
 /* ---------- Game builder ---------- */
 .build main { max-width: 42rem; margin: 0 auto; padding: 1rem; }

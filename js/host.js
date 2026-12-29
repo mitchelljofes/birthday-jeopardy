@@ -196,16 +196,16 @@ function phaseScreen() {
       return `${pickerSelect()}${boardPicker()}
         ${actions(act('Start Final Jeopardy', 'startFinal', boardCleared(s) ? 'primary' : 'quietly'))}`;
     case 'clue':
-      return `${card}<p class="step">Read the clue aloud, then open the buzzers.</p>
-        ${actions(act('Open buzzers', 'openBuzzers'))}`;
     case 'buzzing': {
+      const open = s.phase === 'buzzing';
       const id = data.buzz?.pid;
-      if (s.players[id] && !s.locked[id]) {
+      if (open && s.players[id] && !s.locked[id]) {
         return `${card}<p class="step buzzed">${name(id)} buzzed first.</p>
           ${actions(act('Right', 'judge', 'right', { id, right: 1 }), act('Wrong', 'judge', 'wrong', { id, right: 0 }))}`;
       }
       const out = Object.keys(s.locked).map(name).join(', ');
-      return `${card}<p class="step">Buzzers are open.${out ? ` Out on this clue: ${out}.` : ''}</p>
+      const status = open ? 'Buzzers are open.' : `Read it aloud. Buzzers open by themselves in <span class="countdown" data-ends="${s.opensAt}"></span>.`;
+      return `${card}<p class="step">${status}${out ? ` Out on this clue: ${out}.` : ''}</p>
         ${clue.choices
           ? actions(act('Show choices', 'showChoices'), act('Reveal answer, no points', 'reveal', 'quietly'))
           : actions(act('Reveal answer, no points', 'reveal'))}`;
@@ -300,7 +300,14 @@ function render() {
   tick();
 }
 
+/** The host's device is the one that opens the buzzers when the delay is up. */
+function autoOpen() {
+  if (state?.phase === 'clue' && sync.now() >= (state.opensAt || 0)) dispatch({ type: 'openBuzzers' });
+}
+
 function tick() {
+  const countdown = $('.countdown');
+  if (countdown) countdown.textContent = Math.max(1, Math.ceil((countdown.dataset.ends - sync.now()) / 1000));
   const clock = $('.clock');
   if (!clock) return;
   const left = Math.max(0, Math.ceil((clock.dataset.ends - sync.now()) / 1000));
@@ -336,7 +343,7 @@ document.addEventListener('click', (event) => {
 
   if (open) {
     const [c, r] = open.split('-').map(Number);
-    return dispatch({ type: 'open', c, r });
+    return dispatch({ type: 'open', c, r, now: sync.now() });
   }
   if (!type) return;
 
@@ -365,7 +372,7 @@ document.addEventListener('click', (event) => {
     case 'finalClue': return dispatch({ type, wagers: live().submissions, now: sync.now() });
     case 'lockAnswers': return dispatch({ type, answers: live().submissions });
     default:
-      return dispatch({ type, id, right: right === '1', delta: Number(delta) });
+      return dispatch({ type, id, right: right === '1', delta: Number(delta), now: sync.now() });
   }
 });
 
@@ -396,7 +403,7 @@ try {
   if (sync.practice) practiceNotice();
   if (state) { publish(); listen(); }
   render();
-  setInterval(tick, 250);
+  setInterval(() => { autoOpen(); tick(); }, 200);
 } catch (error) {
   problem(error);
 }

@@ -46,6 +46,7 @@ function clueScreen() {
     return brick(clue.col, `${head}<p class="shout">Daily Double!</p><p class="sub">${name(view.picker)} is making a wager</p>`);
   }
   let below = '';
+  if (view.phase === 'clue') below = `<p class="sub">Buzzers open in <b class="countdown" data-ends="${view.opensAt}"></b></p>`;
   if (view.phase === 'buzzing') {
     below = view.buzzedBy
       ? `<p class="shout buzzer">${avatar(view.buzzedBy)}<span>${name(view.buzzedBy)}</span></p>`
@@ -61,7 +62,9 @@ function clueScreen() {
     const results = view.outcome.map((o) => `${name(o.id)} ${signed(o.delta)}`).join(', ');
     below += `<p class="solution">${esc(clue.answer)}</p>${results ? `<p class="sub">${results}</p>` : ''}`;
   }
-  return brick(clue.col, `${head}<p class="clue">${esc(clue.text)}</p>${below}`);
+  // Blurred once someone buzzes, so they answer with what they had read.
+  const fuzzy = view.buzzedBy ? ' fuzzy" aria-hidden="true' : '';
+  return brick(clue.col, `${head}<p class="clue${fuzzy}">${esc(clue.text)}</p>${below}`);
 }
 
 function finalScreen() {
@@ -125,6 +128,8 @@ function render() {
 }
 
 function tick() {
+  const countdown = $('.countdown');
+  if (countdown) countdown.textContent = Math.max(1, Math.ceil((countdown.dataset.ends - sync.now()) / 1000));
   const clock = $('.clock');
   if (!clock) return;
   const left = Math.max(0, Math.ceil((clock.dataset.ends - sync.now()) / 1000));

@@ -154,7 +154,8 @@ function screen() {
         : message(`${name(view.picker)} is picking`))
         + '<button type="button" class="btn quietly" id="editface">Change photo or signature</button>';
     case 'clue':
-      return buzzer(`Wait for ${esc(view.host)} to open the buzzers`, false);
+      if (view.locked.includes(me.id)) return buzzer('You\'re out on this clue', false);
+      return buzzer(`Get ready. Buzzers open in <b class="countdown" data-ends="${view.opensAt}"></b>`, false);
     case 'buzzing':
       if (view.locked.includes(me.id)) return buzzer('You\'re out on this clue', false);
       if (view.buzzedBy === me.id) return message('You buzzed first', 'Say your answer out loud.');
@@ -210,6 +211,8 @@ function render() {
 }
 
 function tick() {
+  const countdown = $('.countdown');
+  if (countdown) countdown.textContent = Math.max(1, Math.ceil((countdown.dataset.ends - sync.now()) / 1000));
   const clock = $('.clock');
   if (!clock) return;
   const left = Math.max(0, Math.ceil((clock.dataset.ends - sync.now()) / 1000));

@@ -3,6 +3,8 @@
 // that ever leaves the host device, so secrets are filtered in one place.
 
 export const FINAL_SECONDS = 30;
+// Buzzers open by themselves this long after a clue appears, so it can be read out.
+export const BUZZ_DELAY_SECONDS = 4;
 const HISTORY_LIMIT = 30;
 
 export const randomId = (rand = Math.random) => rand().toString(36).slice(2, 10) || 'x';
@@ -71,6 +73,7 @@ export function newGame(bank, { mode, code, players = {}, order = [] }, rand = M
     dd: keys[Math.floor(rand() * keys.length)],
     clue: null,
     roundId: randomId(rand),
+    opensAt: 0,
     locked: {},
     wager: null,
     choiceOrder: null,
@@ -93,6 +96,11 @@ export function submissionKey(s) {
   return null;
 }
 
+const countdown = (s, now = 0) => {
+  s.phase = 'clue';
+  s.opensAt = now + BUZZ_DELAY_SECONDS * 1000;
+};
+
 function addScore(s, id, delta) {
   s.scores[id] = (s.scores[id] || 0) + delta;
   s.outcome.push({ id, delta });
@@ -111,7 +119,7 @@ const actions = {
     s.picker = id;
     if (s.phase === 'dd_wager') s.roundId = randomId();
   },
-  open(s, { c, r }, rand) {
+  open(s, { c, r, now }, rand) {
     const key = `${c}-${r}`;
     if (s.phase !== 'board' || s.used[key] || !s.bank.categories[c]?.clues[r]) return false;
     if (!s.players[s.picker]) s.picker = s.order[0];
@@ -123,14 +131,15 @@ const actions = {
     s.choiceOrder = null;
     s.bonusGiven = false;
     s.roundId = randomId(rand);
-    s.phase = key === s.dd ? 'dd_wager' : 'clue';
+    if (key === s.dd) s.phase = 'dd_wager';
+    else countdown(s, now);
   },
   openBuzzers(s, _a, rand) {
     if (s.phase !== 'clue') return false;
     s.roundId = randomId(rand);
     s.phase = 'buzzing';
   },
-  judge(s, { id, right }, rand) {
+  judge(s, { id, right, now }, rand) {
     if (!s.players[id]) return false;
     if (s.phase === 'dd_clue') {
       if (id !== s.picker) return false;
@@ -145,12 +154,14 @@ const actions = {
       s.picker = id;
       s.phase = 'reveal';
     } else {
+      // Everyone else gets the clue back for a moment before buzzing again.
       s.locked[id] = true;
       s.roundId = randomId(rand);
+      countdown(s, now);
     }
   },
   showChoices(s, _a, rand) {
-    if (s.phase !== 'buzzing' || !currentClue(s).choices) return false;
+    if (!['clue', 'buzzing'].includes(s.phase) || !currentClue(s).choices) return false;
     s.choiceOrder = shuffle([0, 1, 2, 3], rand);
     s.roundId = randomId(rand);
     s.outcome = [];
@@ -263,7 +274,9 @@ export function apply(state, action, rand = Math.random) {
   const next = { ...JSON.parse(snapshot(state)), bank: state.bank, history: state.history };
   if (handler(next, action, rand) === false) return state;
   // Removing a player cannot be undone: their phone has been signed out.
-  next.history = action.type === 'remove' ? [] : [...state.history, snapshot(state)].slice(-HISTORY_LIMIT);
+  // Buzzers opening is automatic, so it is not a step anyone can undo.
+  if (action.type === 'remove') next.history = [];
+  else if (action.type !== 'openBuzzers') next.history = [...state.history, snapshot(state)].slice(-HISTORY_LIMIT);
   return next;
 }
 
@@ -337,8 +350,9 @@ export function publicView(s, live = {}) {
       if (s.choiceOrder) view.clue.correct = s.choiceOrder.indexOf(0);
       view.outcome = s.outcome;
     }
+    if (s.phase === 'clue' || s.phase === 'buzzing') view.locked = Object.keys(s.locked);
+    if (s.phase === 'clue') view.opensAt = s.opensAt;
     if (s.phase === 'buzzing') {
-      view.locked = Object.keys(s.locked);
       const id = live.buzz?.pid;
       if (s.players[id] && !s.locked[id]) view.buzzedBy = id;
       view.outcome = s.outcome;
