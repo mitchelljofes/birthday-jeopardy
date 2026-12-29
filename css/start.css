@@ -1,0 +1,79 @@
+/* "Start a game": screen-printed travel posters. Only the host's first page. */
+.setup {
+  --ground: #0d4f4a; --print: #f4f7f2; --blush: #f7b5a0; --plum: #2b1b3f; --soft: #bfe0d4;
+  background: var(--ground); color: var(--print);
+  font-family: "League Spartan", var(--body); font-weight: 500;
+}
+.setup ::selection { background: var(--accent); color: var(--plum); }
+.host.setup main { max-width: 84rem; padding: clamp(1.25rem, 3.4vw, 3rem) clamp(1rem, 4.4vw, 4rem); }
+.host.setup main > * + * { margin-top: 1.25rem; }
+
+.masthead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .75rem 2rem; }
+.masthead h1 { font: 900 clamp(3rem, 7vw, 5.5rem)/.9 "League Spartan", var(--display); letter-spacing: -.02em; text-wrap: balance; }
+.masthead p { max-width: 26rem; font-size: 1.5rem; line-height: 1.25; color: var(--soft); }
+#startproblem { background: var(--blush); color: var(--plum); font-size: 1.25rem; font-weight: 600; padding: .7rem 1rem; }
+#startproblem:empty { display: none; }
+
+.posters { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); gap: clamp(1rem, 2.5vw, 2.25rem); align-items: stretch; }
+.others { display: grid; gap: clamp(1rem, 2vw, 1.5rem); grid-auto-rows: 1fr; }
+.poster {
+  display: flex; flex-direction: column; min-width: 0; text-align: left; cursor: pointer;
+  background: var(--print); color: var(--plum); border: 0; padding: clamp(.6rem, 1.1vw, 1rem);
+  font-family: inherit; box-shadow: 0 10px 22px #04201e99;
+  transition: transform .35s cubic-bezier(.16, 1, .3, 1), box-shadow .35s cubic-bezier(.16, 1, .3, 1);
+}
+.poster:hover { transform: translateY(-6px); box-shadow: 0 20px 34px #04201eb3; }
+.poster:active { transform: translateY(-1px); box-shadow: 0 6px 12px #04201e99; }
+.poster:focus-visible { outline: 5px solid var(--accent); outline-offset: 5px; }
+.poster.busy { cursor: progress; }
+.scene { position: relative; display: block; flex: 1; min-height: 8rem; overflow: hidden; background: var(--plum); }
+.scene svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.main .scene { min-height: clamp(14rem, 30vw, 24rem); }
+.caption { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem 1rem; padding: .9rem .4rem .25rem; }
+.caption > span:first-child { min-width: 0; flex: 1 1 11rem; }
+.title { display: block; font-size: 1.9rem; font-weight: 900; line-height: 1; text-transform: uppercase; overflow-wrap: anywhere; text-wrap: balance; }
+.main .title { font-size: clamp(2.2rem, 4.4vw, 3.9rem); }
+.detail { display: block; font-size: 1.2rem; font-weight: 600; margin-top: .3rem; }
+.go { background: var(--plum); color: var(--print); font-size: 1.4rem; font-weight: 800; padding: .85rem 1.5rem .65rem; min-width: 7rem; text-align: center; }
+.main .go { background: var(--accent); color: var(--plum); font-size: 2.1rem; padding: 1.25rem 2.4rem 1rem; }
+.stamps { position: absolute; left: 0; right: 0; top: .8rem; display: flex; justify-content: center; flex-wrap: wrap; gap: .5rem; padding: 0 .5rem; }
+.stamps > span { width: clamp(2.4rem, 6vw, 4.5rem); aspect-ratio: 1; border-radius: 50%; background: var(--print); display: grid; place-items: center; padding: .35rem; }
+.stamps .art { width: 100%; height: 100%; min-height: 0; object-fit: contain; border-radius: 50%; }
+.stamps .emoji { font-size: clamp(1.3rem, 3.4vw, 2.6rem); }
+.others .stamps > span { width: 2.4rem; }
+.others .stamps .emoji { font-size: 1.3rem; }
+
+.extras { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: .75rem 2rem; font-size: 1.25rem; font-weight: 600; }
+.extras a, .extras summary { color: var(--print); cursor: pointer; text-decoration: underline; text-underline-offset: 6px; }
+.extras summary { list-style: none; }
+.extras summary::-webkit-details-marker { display: none; }
+.extras details p { margin: .6rem 0; font-weight: 500; color: var(--soft); }
+.extras #bankstatus:empty { display: none; }
+
+.setup section h2 { font: 800 1.6rem/1 "League Spartan", var(--display); border-bottom: 4px solid var(--blush); padding-bottom: .7rem; margin-top: 1rem; }
+.itinerary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; padding-top: 1.1rem; }
+.itinerary li { display: flex; gap: 1rem; }
+.itinerary b { font-size: 3.8rem; font-weight: 900; line-height: .9; color: var(--blush); font-variant-numeric: tabular-nums; }
+.itinerary h3 { font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
+.itinerary p { font-size: 1.15rem; line-height: 1.25; color: var(--soft); margin-top: .3rem; }
+
+/* One moment on arrival: each sun comes up. */
+.rise { animation: rise 1.4s cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes rise { from { transform: translateY(70px); } }
+
+@media (max-width: 62rem) {
+  .posters { grid-template-columns: minmax(0, 1fr); }
+  .others { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+  .others .scene { min-height: 10rem; }
+  .itinerary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 34rem) {
+  .itinerary { grid-template-columns: minmax(0, 1fr); }
+  .caption .go { flex: 1 1 100%; }
+  .main .scene { min-height: 10.5rem; }
+  .main .title { font-size: 1.9rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise { animation: none; }
+  .poster, .poster:hover, .poster:active { transition: none; transform: none; }
+}

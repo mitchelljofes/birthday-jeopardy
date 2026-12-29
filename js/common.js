@@ -14,10 +14,12 @@ export function picture(src) {
   return src.includes('/') ? `<img class="art" src="${esc(src)}" alt="">` : `<span class="art emoji">${esc(src)}</span>`;
 }
 
+export const safeColor = (color) => (/^#[0-9a-f]{6}$/i.test(color || '') ? color : '');
+
 /** Each game can set its own highlight colour. */
 export function theme(color) {
   const root = document.documentElement.style;
-  if (/^#[0-9a-f]{6}$/i.test(color || '')) root.setProperty('--accent', color);
+  if (safeColor(color)) root.setProperty('--accent', color);
   else root.removeProperty('--accent');
 }
 

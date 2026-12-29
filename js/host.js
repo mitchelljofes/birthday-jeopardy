@@ -1,6 +1,7 @@
 import { apply, boardCleared, clampWager, currentClue, newGame, publicView, roomArt, roomCode, submissionKey, validateBank, wagerMax } from './game.js';
 import { DRAFT_KEY, toBank } from './draft.js';
 import { safeImage } from './face.js';
+import { startScreen } from './posters.js';
 import { connect } from './sync.js';
 import { $, banner, esc, money, paint, practiceNotice, problem, signed, theme } from './common.js';
 
@@ -105,7 +106,13 @@ async function begin(mode, keepRoom) {
     listen();
     render();
   } catch (error) {
-    alert(error.message);
+    // A TypeError here is the browser failing to reach the file or database.
+    const reason = error instanceof TypeError
+      ? 'Could not load that game. Check your internet connection and try again.'
+      : error.message;
+    const slot = $('#startproblem');
+    if (slot) slot.textContent = reason;
+    else alert(reason);
   }
 }
 
@@ -137,21 +144,20 @@ function playerList() {
 
 function setupScreen() {
   const draft = myDraft();
+  const own = (mode, bank, title) => ({
+    mode,
+    title: bank.title || title,
+    detail: `${bank.categories?.length || 0} categories and a final`,
+    art: (bank.categories || []).map((category) => category.art),
+    color: bank.color,
+  });
   const games = [
-    draft && ['mine', draft.title || 'My game'],
-    localBank && ['file', localBank.title || 'Game from file'],
-    ['party', "Mitch's game"],
-    ['test', 'Test game'],
+    draft && own('mine', draft, 'My game'),
+    localBank && own('file', localBank, 'Game from file'),
+    { mode: 'party', title: "Mitch's game", detail: 'The birthday game, with a final round' },
+    { mode: 'test', title: 'Test game', detail: 'A short one to rehearse with' },
   ].filter(Boolean);
-  return `<h1>Start a game</h1>
-    <p>Pick a game. You get a room code for the TV and phones.</p>
-    ${actions(...games.map(([mode, label], i) => act(esc(label), 'begin', i ? 'secondary' : 'primary', { mode })))}
-    <p><a href="build.html">Make your own game</a></p>
-    <details class="file"><summary>Play a game file saved on this device</summary>
-      <p>The file stays on this device apart from what appears on screen.</p>
-      <input type="file" id="bankfile" accept=".json,application/json">
-      <p id="bankstatus" class="quiet" role="status">${localBank ? 'Game file loaded. Pick it above.' : ''}</p>
-    </details>`;
+  return startScreen(games, { fileLoaded: !!localBank });
 }
 
 function boardPicker() {
@@ -279,6 +285,7 @@ function toolsPanel() {
 
 function render() {
   $('#toolbox').hidden = !state;
+  document.body.classList.toggle('setup', !state);
   if (!state) {
     paint(main, setupScreen());
     return;
@@ -309,6 +316,19 @@ function confirmed(key) {
   return false;
 }
 
+/** Starts the chosen poster's game, showing that the press was heard. */
+async function setOff(poster, mode) {
+  if (main.querySelector('.poster.busy')) return;
+  const go = poster.querySelector('.go');
+  poster.classList.add('busy');
+  go.textContent = 'Starting…';
+  $('#startproblem').textContent = '';
+  await begin(mode);
+  // Only still here if it failed.
+  poster.classList.remove('busy');
+  go.textContent = 'Start';
+}
+
 document.addEventListener('click', (event) => {
   const target = event.target.closest('button');
   if (!target) return;
@@ -322,7 +342,7 @@ document.addEventListener('click', (event) => {
 
   const inTools = tools.contains(target);
   switch (type) {
-    case 'begin': return begin(mode);
+    case 'begin': return setOff(target, mode);
     case 'again':
       if (inTools && !confirmed(`again-${mode}`)) return;
       return begin(mode, true);
