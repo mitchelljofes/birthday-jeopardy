@@ -55,7 +55,7 @@ function clueScreen() {
   if (view.phase === 'clue') below = `<p class="sub">Buzzers open in <b class="countdown" data-ends="${view.opensAt}"></b></p>`;
   if (view.phase === 'buzzing') {
     below = view.buzzedBy
-      ? `<p class="shout buzzer">${avatar(view.buzzedBy)}<span>${name(view.buzzedBy)}</span>${view.answerBy ? `<b class="clock" data-ends="${view.answerBy}"></b>` : ''}</p>`
+      ? `<p class="shout buzzer">${avatar(view.buzzedBy)}<span>${name(view.buzzedBy)}</span></p>`
       : '<p class="sub">Buzz in now</p>';
     const next = (view.behind || []).slice(0, 2).map((id, i) => `<span>${['2nd', '3rd'][i]} <b>${name(id)}</b></span>`).join('');
     if (next) below += `<p class="sub behind">${next}</p>`;
@@ -82,7 +82,7 @@ function finalScreen() {
     return brick(5, `${head}<p class="shout">Make your wager</p><p class="sub">${view.submitted.length} of ${view.players.length} are in</p>`);
   }
   let below = '';
-  if (view.phase === 'final_answer') below = `<p class="shout clock" data-ends="${f.endsAt}"></p>`;
+  if (view.phase === 'final_answer') below = '<p class="sub">Type your answer on your phone</p>';
   if (view.phase === 'final_reveal') {
     const e = f.entry;
     below = !e ? '<p class="sub">Answers are in</p>' : `<div class="entry ${e.right === true ? 'right' : e.right === false ? 'wrong' : ''}">
@@ -161,10 +161,6 @@ function render() {
 function tick() {
   const countdown = $('.countdown');
   if (countdown) countdown.textContent = Math.max(1, Math.ceil((countdown.dataset.ends - sync.now()) / 1000));
-  const clock = $('.clock');
-  if (!clock) return;
-  const left = Math.max(0, Math.ceil((clock.dataset.ends - sync.now()) / 1000));
-  clock.textContent = left || "Time's up";
 }
 
 function askForCode(message) {

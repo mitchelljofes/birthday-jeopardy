@@ -184,8 +184,6 @@ img.art { border-radius: 1vh; }
 .choices { display: grid; gap: .8rem; width: min(100%, 24rem); }
 .choice { border: 0; border-radius: 10px; padding: 1.1rem; font-size: 1.25rem; font-weight: 700; background: var(--brick); color: var(--ink); }
 .choice.picked { outline: 5px solid var(--white); }
-.clock { font: 400 2.4rem var(--display); color: var(--accent); }
-.tv .bigbrick .clock { color: inherit; }
 
 @media (prefers-reduced-motion: reduce) { .btn:active, .stud:active:enabled { transform: none; } .bigbrick .clue.fuzzy { animation: none; } }
 
@@ -268,8 +266,6 @@ label.btn input.offscreen { position: absolute; inset: 0 auto auto 0; opacity: 0
 #scores li.buzzed .sign { filter: invert(1); }
 .bigbrick .buzzer { display: flex; align-items: center; gap: 1.5vw; }
 .buzzer .avatar { width: 13vh; height: 13vh; }
-.buzzer .clock, .step .clock { font-size: 1em; color: inherit; }
-.buzzer .clock { border-left: .5vh solid; padding-left: 1.5vw; }
 .behind { display: flex; gap: 3vw; }
 .musicask { position: fixed; top: 1vh; left: 50%; translate: -50% 0; z-index: 11; }
 .entry .avatar { width: 9vh; height: 9vh; vertical-align: middle; margin-right: 1vw; }

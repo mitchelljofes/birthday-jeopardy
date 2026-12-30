@@ -185,8 +185,7 @@ function screen() {
       return buzzer(`Get ready. Buzzers open in <b class="countdown" data-ends="${view.opensAt}"></b>`, false);
     case 'buzzing':
       if (view.locked.includes(me.id)) return sitOut();
-      if (view.buzzedBy === me.id) return message('You buzzed first', 'Say your answer out loud.')
-        + (view.answerBy ? `<p class="clock" data-ends="${view.answerBy}"></p>` : '');
+      if (view.buzzedBy === me.id) return message('You buzzed first', 'Say your answer out loud.');
       {
         const tapped = !!recall(`bz-${view.roundId}`);
         if (!view.buzzedBy) return buzzer('Tap if you know it', !tapped);
@@ -216,8 +215,7 @@ function screen() {
       return wagerForm(`fw-${view.final.id}`, wagerMax(mine().score),
         `<h1>Final Jeopardy</h1><p>The category is <b>${esc(view.final.category)}</b>.</p>`);
     case 'final_answer':
-      return `<p class="clock" data-ends="${view.final.endsAt}"></p>
-        <label>Your answer <textarea id="final" rows="3" maxlength="120" data-key="fa-${view.final.id}">${esc(recall(`fa-${view.final.id}`) ?? '')}</textarea></label>
+      return `<label>Your answer <textarea id="final" rows="3" maxlength="120" data-key="fa-${view.final.id}">${esc(recall(`fa-${view.final.id}`) ?? '')}</textarea></label>
         <p>It saves as you type.</p>`;
     case 'done':
       return view.winners.includes(me.id) ? message('You win!') : message('Game over', 'Thanks for playing.');
@@ -249,12 +247,6 @@ function render() {
 function tick() {
   const countdown = $('.countdown');
   if (countdown) countdown.textContent = Math.max(1, Math.ceil((countdown.dataset.ends - sync.now()) / 1000));
-  const clock = $('.clock');
-  if (!clock) return;
-  const left = Math.max(0, Math.ceil((clock.dataset.ends - sync.now()) / 1000));
-  clock.textContent = left ? `${left} seconds` : "Time's up";
-  const box = $('#final');
-  if (box) box.disabled = !left;
 }
 
 const submit = (key, value) => sync.set(`rooms/${code}/inbox/${key}/${me.id}`, value);

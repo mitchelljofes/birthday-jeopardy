@@ -67,8 +67,7 @@ Wait a minute or two, reload the site, and the orange bar should be gone.
 Open the host page and choose **Test game**. Join with at least two phones and check:
 
 - [ ] Phones join with the room code, or by pointing the camera at the code on the TV
-- [ ] Only the first buzz counts, and whoever buzzed gets a ten second countdown
-      (the host still decides whether a late answer counts)
+- [ ] Only the first buzz counts, and there is no time limit for answering
 - [ ] Anyone else who taps afterwards shows as 2nd or 3rd
 - [ ] With the family survey on, "Who said it?" appears on the board and the
       writer of an answer cannot buzz on it
@@ -80,8 +79,9 @@ Open the host page and choose **Test game**. Join with at least two phones and c
       the buzzers after the same short countdown
 - [ ] A right answer sends confetti, balloons or applause (taking turns) across
       the TV and the winner's phone
-- [ ] "Show choices" awards half points, and shows the answer 3 seconds after the
-      last player picks
+- [ ] "Show choices" awards half points, and shows the answer as soon as the last
+      player picks
+- [ ] Final Jeopardy answers stay open until the host taps **Collect answers**
 - [ ] The Daily Double appears and only the picker can answer
 - [ ] In a game with Double Jeopardy, **Start Double Jeopardy** brings up the
       second board

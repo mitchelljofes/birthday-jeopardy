@@ -24,7 +24,7 @@ const BARS = [
   [-19, [[0, 5], [1, 0], [2, 5], [3, 17]]],
 ];
 
-/** The samples of the whole tune, as long as the Final Jeopardy clock. */
+/** The samples of the whole tune, FINAL_SECONDS long. */
 export function tune(rate) {
   const track = new Float32Array(Math.floor(FINAL_SECONDS * rate));
   const add = (at, seconds, wave) => {

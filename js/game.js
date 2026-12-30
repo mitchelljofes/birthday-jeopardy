@@ -4,11 +4,10 @@
 import { stamp } from './effects.js';
 import { surveyCategory } from './survey.js';
 
+// The length of the Final Jeopardy thinking music. Nobody is timed out by it.
 export const FINAL_SECONDS = 30;
 // Buzzers open by themselves this long after a clue appears, so it can be read out.
 export const BUZZ_DELAY_SECONDS = 4;
-// How long whoever buzzed has to answer. The host still decides what counts.
-const ANSWER_SECONDS = 10;
 const HISTORY_LIMIT = 30;
 
 export const randomId = (rand = Math.random) => rand().toString(36).slice(2, 10) || 'x';
@@ -420,7 +419,6 @@ export function publicView(s, live = {}) {
       const id = live.buzz?.pid;
       if (s.players[id] && !s.locked[id]) {
         view.buzzedBy = id;
-        if (live.buzz.at > 0) view.answerBy = live.buzz.at + ANSWER_SECONDS * 1000;
         // Everyone else who tapped, quickest first. It changes nothing about who answers.
         const behind = Object.entries(live.line || {})
           .filter(([other, at]) => other !== id && s.players[other] && !s.locked[other] && at > 0)

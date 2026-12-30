@@ -242,8 +242,7 @@ let q = newGame(test, { mode: 'test', code: 'ABCD' });
 for (const a of [{ type: 'players', players: { a: { name: 'Ann' } } }, { type: 'start' }]) q = apply(q, a);
 q.dd = '2-2';
 q = apply(apply(q, { type: 'open', c: 0, r: 0, now: 1000 }), { type: 'openBuzzers' });
-check('a buzz starts ten seconds to answer', publicView(q, { buzz: { pid: 'a', at: 7000 } }).answerBy === 17000);
-check('no countdown before a buzz, or for a buzz with no time on it', publicView(q).answerBy === undefined && publicView(q, { buzz: { pid: 'a' } }).answerBy === undefined);
+check('whoever buzzed has no time limit', publicView(q, { buzz: { pid: 'a', at: 7000 } }).answerBy === undefined);
 
 const line = { a: 7000, b: 7600, c: 7300, gone: 7100 };
 let q3 = apply(q, { type: 'players', players: { a: { name: 'Ann' }, b: { name: 'Ben' }, c: { name: 'Cat' } } });

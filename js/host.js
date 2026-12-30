@@ -9,7 +9,6 @@ import { connect } from './sync.js';
 import { $, banner, esc, money, paint, practiceNotice, problem, signed, theme } from './common.js';
 
 const SAVE_KEY = 'bj-host';
-const REVEAL_DELAY_MS = 3000;
 const main = $('#main');
 const tools = $('#tools');
 
@@ -19,7 +18,7 @@ let remote = { buzz: {}, inbox: {} };
 let published = '';
 let stopListening = [];
 let ddDraft = '';
-let autoReveal = { round: null, at: 0 };
+let scoredRound = null; // the choices already scored once
 let confirming = null;
 let localBank = null;
 let questionBank = null;
@@ -270,10 +269,9 @@ function phaseScreen() {
       const open = s.phase === 'buzzing';
       const id = data.buzz?.pid;
       if (open && s.players[id] && !s.locked[id]) {
-        const { answerBy, behind = [] } = publicView(s, data);
+        const { behind = [] } = publicView(s, data);
         const next = behind.slice(0, 2).map((other, i) => `${['2nd', '3rd'][i]}: ${name(other)}`).join(', ');
-        const left = answerBy ? ` <span class="clock" data-ends="${answerBy}"></span>` : '';
-        return `${card}<p class="step buzzed">${name(id)} buzzed first.${left}</p>${next ? `<p class="step">${next}</p>` : ''}
+        return `${card}<p class="step buzzed">${name(id)} buzzed first.</p>${next ? `<p class="step">${next}</p>` : ''}
           ${actions(act('Right', 'judge', 'right', { id, right: 1 }), act('Wrong', 'judge', 'wrong', { id, right: 0 }))}`;
       }
       // Not listed as out: whoever wrote a survey answer.
@@ -285,14 +283,9 @@ function phaseScreen() {
           ? actions(act('Show choices', 'showChoices'), act('Reveal answer, no points', 'reveal', 'quietly'))
           : actions(act('Reveal answer, no points', 'reveal'))}`;
     }
-    case 'choices': {
-      const at = revealAt();
-      const status = at
-        ? `Everyone has picked. Showing the answer in <span class="countdown" data-ends="${at}"></span>.`
-        : `${count} of ${total} have picked.`;
-      return `${card}<p class="step">${status}</p>
+    case 'choices':
+      return `${card}<p class="step">${count} of ${total} have picked.</p>
         ${actions(act('Reveal answer and score', 'scoreChoices'))}`;
-    }
     case 'reveal': {
       const results = s.outcome.length
         ? s.outcome.map((o) => `${name(o.id)} ${signed(o.delta)}`).join(', ')
@@ -315,10 +308,9 @@ function phaseScreen() {
       return `<article class="card"><p class="where">Final Jeopardy: ${esc(s.bank.final.category)}</p>
           <p class="question">${esc(s.bank.final.clue)}</p><p class="answer">${esc(s.bank.final.answer)}</p></article>
         <p class="step">${count} of ${total} wagers are in. A missing wager counts as 0.</p>
-        ${actions(act(`Show the clue and start ${30} seconds`, 'finalClue'))}`;
+        ${actions(act('Show the clue', 'finalClue'))}`;
     case 'final_answer':
-      return `<p class="step"><span class="clock" data-ends="${s.final.endsAt}"></span></p>
-        <p class="step">${count} of ${total} have started typing.</p>
+      return `<p class="step">${count} of ${total} have started typing. Collect the answers when everyone is done.</p>
         ${actions(act('Collect answers', 'lockAnswers'))}`;
     case 'final_reveal': {
       const f = s.final;
@@ -386,34 +378,23 @@ function autoOpen() {
   if (state?.phase === 'clue' && sync.now() >= (state.opensAt || 0)) dispatch({ type: 'openBuzzers' });
 }
 
-/** When the choices will reveal themselves, or 0 while the host or a pick is awaited. */
-function revealAt() {
-  if (state?.phase !== 'choices' || !everyonePicked(state, live().submissions)) {
-    if (autoReveal.at) autoReveal = { round: null, at: 0 };
-    return 0;
-  }
-  if (autoReveal.round !== state.roundId) autoReveal = { round: state.roundId, at: sync.now() + REVEAL_DELAY_MS };
-  return autoReveal.at;
-}
-
 function scoreChoices() {
-  // Once scored, Undo leaves the choices up until the host taps the button.
-  autoReveal = { round: state.roundId, at: 0 };
+  scoredRound = state.roundId;
   dispatch({ type: 'scoreChoices', picks: live().submissions, now: sync.now() });
 }
 
+/**
+ * The choices reveal themselves on the last pick. Only once, so that after Undo
+ * they stay up until the host taps the button.
+ */
 function autoScore() {
-  const at = revealAt();
-  if (at && sync.now() >= at) scoreChoices();
+  if (state?.phase !== 'choices' || state.roundId === scoredRound) return;
+  if (everyonePicked(state, live().submissions)) scoreChoices();
 }
 
 function tick() {
   const countdown = $('.countdown');
   if (countdown) countdown.textContent = Math.max(1, Math.ceil((countdown.dataset.ends - sync.now()) / 1000));
-  const clock = $('.clock');
-  if (!clock) return;
-  const left = Math.max(0, Math.ceil((clock.dataset.ends - sync.now()) / 1000));
-  clock.textContent = left ? `${left} seconds left` : "Time's up";
 }
 
 // Buttons that throw something away need a second tap.
