@@ -149,7 +149,7 @@ No build step. Run `python -m http.server` in this folder and open
 
 ## The Jeopardy folder
 
-The host page opens on the kinds of game. **Jeopardy** holds Mitch's game, D&D Night 2, the test game,
+The host page opens on the kinds of game. **Jeopardy** holds Mitch's game, the two D&D Night games, the test game,
 every game built on that device, and the builder. Built games are saved in that browser only,
 so download the game file to move one to another device.
 

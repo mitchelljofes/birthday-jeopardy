@@ -1,0 +1,182 @@
+{
+  "title": "D&D Night Jeopardy",
+  "host": "the Dungeon Master",
+  "color": "#c3a6ff",
+  "bonusPoints": 50,
+  "categories": [
+    {
+      "name": "Your Turn",
+      "art": "⚔️",
+      "clues": [
+        {
+          "value": 100,
+          "clue": "A goblin is right in your face and you want to back away without getting swatted. What action do you take, and what does it do for you?",
+          "answer": "Disengage: your movement doesn't provoke opportunity attacks for the rest of the turn",
+          "talk": "It uses your action. Rogues can do it as a bonus action from level 2.",
+          "choices": [
+            "Disengage: moving away draws no opportunity attacks",
+            "Dodge: the goblin can't attack you at all",
+            "Dash: you move so fast that nothing can hit you",
+            "Ready: you step away for free on the goblin's turn"
+          ]
+        },
+        {
+          "value": 200,
+          "clue": "What does the Dodge action do for you?",
+          "answer": "Attackers you can see have disadvantage, and you have advantage on Dexterity saves, until your next turn",
+          "talk": "Great when you're low on HP or holding a doorway. You lose the benefit if you're incapacitated or your speed drops to 0.",
+          "choices": [
+            "Attackers you can see have disadvantage against you",
+            "All damage you take is halved",
+            "The next attack against you misses automatically",
+            "You move out of reach without using movement"
+          ]
+        },
+        {
+          "value": 300,
+          "clue": "The orc you're fighting turns and runs out of your reach. What do you get to do, and what does it use up?",
+          "answer": "Make an opportunity attack, which uses your reaction",
+          "talk": "One melee attack, and you get your reaction back at the start of your next turn.",
+          "choices": [
+            "An opportunity attack, using your reaction",
+            "An opportunity attack, using your next action",
+            "A free chase, using your bonus action",
+            "A full Attack action, using nothing at all"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Roll the Dice",
+      "art": "🎲",
+      "clues": [
+        {
+          "value": 100,
+          "clue": "What does advantage do for your roll?",
+          "answer": "You roll two d20s and use the higher one",
+          "talk": "Disadvantage uses the lower one. If you have both, they cancel.",
+          "choices": [
+            "Roll two d20s and use the higher",
+            "Roll one d20 and add 5",
+            "Roll two d20s and add them together",
+            "Roll two d20s and use the lower"
+          ]
+        },
+        {
+          "value": 200,
+          "clue": "Natural 20 on your attack! At our table, how do you work out the damage?",
+          "answer": "Max damage on the dice, plus a roll of the damage dice (house rule)",
+          "talk": "House rule. Add your modifier once. A natural 20 on an attack hits no matter what.",
+          "choices": [
+            "Max damage on the dice, plus a damage roll",
+            "Roll one set of damage dice and triple it",
+            "Deal max damage once and roll nothing",
+            "Roll damage as normal and attack a second time"
+          ]
+        },
+        {
+          "value": 300,
+          "clue": "You're at 0 hit points and it's your turn. Talk us through how death saving throws work.",
+          "answer": "Roll a d20: 10 or higher succeeds. Three successes and you're stable, three failures and you die",
+          "talk": "A natural 20 gets you back up with 1 HP. A natural 1 counts as two failures.",
+          "choices": [
+            "10 or higher succeeds; three successes or three failures decides it",
+            "15 or higher succeeds; one success gets you back up",
+            "Add your Constitution modifier; two failures and you die",
+            "Any roll over 1 succeeds; five successes are needed"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Magic",
+      "art": "✨",
+      "clues": [
+        {
+          "value": 100,
+          "clue": "Your spell slots are all used up in the middle of a fight. What kind of spell can you still cast, and why?",
+          "answer": "Cantrips, because they don't use spell slots",
+          "talk": "Damage cantrips like Fire Bolt get stronger at level 5. Check your sheet!",
+          "choices": [
+            "Cantrips, because they use no spell slot",
+            "Level 1 spells, because they're always free",
+            "Concentration spells, because they recharge each turn",
+            "Healing spells, because they cost hit points instead"
+          ]
+        },
+        {
+          "value": 200,
+          "clue": "What does it mean when a spell needs concentration?",
+          "answer": "You can hold only one at a time, and damage can break it",
+          "talk": "Casting a second concentration spell ends the first one right away.",
+          "choices": [
+            "You can hold only one at a time, and it can be broken",
+            "You can't move until the spell ends",
+            "You must spend a new spell slot every turn",
+            "It takes a full minute to cast"
+          ]
+        },
+        {
+          "value": 300,
+          "clue": "You're concentrating on a spell when an arrow hits you. What do you have to roll to keep the spell going?",
+          "answer": "A Constitution save against 10 or half the damage, whichever is higher",
+          "talk": "Each hit is its own save, so two arrows mean two rolls.",
+          "choices": [
+            "A Constitution save: 10 or half the damage, whichever is higher",
+            "A Wisdom save: 15, however much damage you took",
+            "A Dexterity save: the same number as the damage",
+            "A death save: 10 or higher"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Conditions",
+      "art": "🕸️",
+      "clues": [
+        {
+          "value": 100,
+          "clue": "A bugbear grabs hold of you and you're grappled. How fast can you move now?",
+          "answer": "Your speed is 0",
+          "talk": "You can use your action to try to break free.",
+          "choices": [
+            "Not at all: your speed is 0",
+            "At half your normal speed",
+            "At full speed, dragging the bugbear",
+            "Only 5 feet per turn"
+          ]
+        },
+        {
+          "value": 200,
+          "clue": "You've been poisoned. Which two kinds of rolls just got worse?",
+          "answer": "Attack rolls and ability checks have disadvantage",
+          "talk": "Initiative is a Dexterity check, so it counts too. Saving throws don't.",
+          "choices": [
+            "Attack rolls and ability checks",
+            "Saving throws and damage rolls",
+            "Damage rolls and death saves",
+            "Saving throws and hit dice"
+          ]
+        },
+        {
+          "value": 300,
+          "clue": "Your friend is out cold and a wolf is standing right over them. Why is that very bad news?",
+          "answer": "Attacks on an unconscious creature have advantage, and a hit from within 5 feet is a critical hit",
+          "talk": "At 0 HP, a critical hit counts as two failed death saves. Get the wolf off them!",
+          "choices": [
+            "The wolf has advantage, and its hit is a critical",
+            "Any hit at all kills your friend instantly",
+            "Your friend can't be healed while the wolf is there",
+            "The wolf gets two free turns in a row"
+          ]
+        }
+      ]
+    }
+  ],
+  "final": {
+    "category": "Conditions",
+    "clue": "An enemy drops prone. Why does the archer across the room groan while the fighter standing right beside it cheers?",
+    "answer": "Attacks from more than 5 feet away have disadvantage, but attacks from within 5 feet have advantage",
+    "talk": "Standing back up costs half your movement."
+  }
+}

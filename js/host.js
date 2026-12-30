@@ -10,7 +10,7 @@ import { $, banner, esc, money, paint, practiceNotice, problem, signed, theme } 
 
 const SAVE_KEY = 'bj-host';
 // Game files published with the site. Any other mode plays Mitch's.
-const FILES = { test: 'test-questions.json', dnd2: 'games/dnd-night-2.json' };
+const FILES = { test: 'test-questions.json', dnd1: 'games/dnd-night-1.json', dnd2: 'games/dnd-night-2.json' };
 const main = $('#main');
 const tools = $('#tools');
 
@@ -218,6 +218,7 @@ function setupScreen() {
     { mode: 'party', title: "Mitch's game", detail: 'The birthday game, with a final round' },
     ...built.map(ownPoster),
     file,
+    { mode: 'dnd1', title: 'D&D Night 1', detail: '4 categories and a final', art: ['⚔️', '🎲', '✨', '🕸️'], color: '#c3a6ff' },
     { mode: 'dnd2', title: 'D&D Night 2', detail: '3 categories and a final', art: ['🏕️', '🛡️', '🔦'], color: '#c3a6ff' },
     { mode: 'test', title: 'Test game', detail: 'A short one to rehearse with' },
   ].filter(Boolean);
