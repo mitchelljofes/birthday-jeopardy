@@ -73,8 +73,9 @@ Open the host page and choose **Test game**. Join with at least two phones and c
       writer of an answer cannot buzz on it
 - [ ] Final Jeopardy plays thinking music, if you pressed **Click for thinking
       music** on the TV
-- [ ] Buzzers open by themselves a few seconds after a clue appears, and the
-      question blurs on the TV when someone buzzes
+- [ ] Buzzers open by themselves 5 seconds after a clue appears, counting down
+      on each phone's button, which then glows red
+- [ ] The question blurs on the TV when someone buzzes
 - [ ] A wrong answer subtracts points, glows red round every screen, and reopens
       the buzzers after the same short countdown
 - [ ] A right answer sends confetti, balloons or applause (taking turns) across

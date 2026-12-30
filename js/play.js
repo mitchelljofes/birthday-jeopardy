@@ -100,8 +100,9 @@ const mine = () => view.players.find((p) => p.id === me.id);
 const name = (id) => esc(view.players.find((p) => p.id === id)?.name ?? '');
 const message = (title, text = '') => `<h1>${title}</h1>${text ? `<p>${text}</p>` : ''}`;
 
-function buzzer(label, enabled) {
-  return `<button type="button" class="stud" id="buzz" ${enabled ? '' : 'disabled'}>Buzz</button><p>${label}</p>`;
+// `look` is "go" while the buzzers are wide open, or "wait" while they count down.
+function buzzer(label, enabled, look = '', face = 'Buzz') {
+  return `<button type="button" class="stud ${look}" id="buzz" ${enabled ? '' : 'disabled'}>${face}</button><p>${label}</p>`;
 }
 
 // The same markup every time, so a game update never wipes a half-drawn name.
@@ -182,13 +183,14 @@ function screen() {
         + '<button type="button" class="btn quietly" id="editface">Change photo or signature</button>';
     case 'clue':
       if (view.locked.includes(me.id)) return sitOut();
-      return buzzer(`Get ready. Buzzers open in <b class="countdown" data-ends="${view.opensAt}"></b>`, false);
+      return buzzer('Get ready. The button lights up when you can buzz.', false, 'wait',
+        `<span class="countdown" data-ends="${view.opensAt}"></span>`);
     case 'buzzing':
       if (view.locked.includes(me.id)) return sitOut();
       if (view.buzzedBy === me.id) return message('You buzzed first', 'Say your answer out loud.');
       {
         const tapped = !!recall(`bz-${view.roundId}`);
-        if (!view.buzzedBy) return buzzer('Tap if you know it', !tapped);
+        if (!view.buzzedBy) return buzzer('Tap if you know it', !tapped, tapped ? '' : 'go');
         const place = (view.behind || []).indexOf(me.id);
         const mine = place < 0 ? (tapped ? '' : ' Tap to get in line.') : ` You're ${['2nd', '3rd'][place] ?? 'in line'}.`;
         return buzzer(`${name(view.buzzedBy)} buzzed first.${mine}`, !tapped && place < 0);
@@ -246,7 +248,14 @@ function render() {
 
 function tick() {
   const countdown = $('.countdown');
-  if (countdown) countdown.textContent = Math.max(1, Math.ceil((countdown.dataset.ends - sync.now()) / 1000));
+  if (!countdown) return;
+  const left = String(Math.max(1, Math.ceil((countdown.dataset.ends - sync.now()) / 1000)));
+  if (countdown.textContent === left) return;
+  countdown.textContent = left;
+  // Each new number lands with a little bump.
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    countdown.animate([{ transform: 'scale(1.35)' }, { transform: 'none' }], 300);
+  }
 }
 
 const submit = (key, value) => sync.set(`rooms/${code}/inbox/${key}/${me.id}`, value);

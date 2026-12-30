@@ -181,11 +181,20 @@ img.art { border-radius: 1vh; }
 }
 .stud:active:enabled { transform: translateY(.6rem); box-shadow: inset 0 0 0 1.1rem #c02a1d, 0 .3rem 0 #7d170f; }
 .stud:disabled { background: var(--grey); box-shadow: inset 0 0 0 1.1rem #3c475d, 0 .9rem 0 #2a3246; color: #c6cfe0; }
+/* Counting down: a dark button ringed in red. Open: solid red with a breathing halo. */
+.stud.wait:disabled { background: #3a1016; color: var(--white); box-shadow: inset 0 0 0 1.1rem #e0190a, 0 .9rem 0 #2a3246, 0 0 2.5rem .4rem #ff3b2bb3; }
+.stud .countdown { display: inline-block; font-size: 8rem; line-height: 1; }
+.stud.go:enabled { animation: stud-glow 1s ease-in-out infinite; }
+.stud.go:enabled:active { animation: none; }
+@keyframes stud-glow {
+  0%, 100% { box-shadow: inset 0 0 0 1.1rem #c02a1d, inset 0 .5rem 0 1.1rem #ff6a5a55, 0 .9rem 0 #7d170f, 0 0 1.2rem .2rem #ff3b2b80; }
+  50% { box-shadow: inset 0 0 0 1.1rem #c02a1d, inset 0 .5rem 0 1.1rem #ff6a5a55, 0 .9rem 0 #7d170f, 0 0 4rem 1.4rem #ff3b2be6; }
+}
 .choices { display: grid; gap: .8rem; width: min(100%, 24rem); }
 .choice { border: 0; border-radius: 10px; padding: 1.1rem; font-size: 1.25rem; font-weight: 700; background: var(--brick); color: var(--ink); }
 .choice.picked { outline: 5px solid var(--white); }
 
-@media (prefers-reduced-motion: reduce) { .btn:active, .stud:active:enabled { transform: none; } .bigbrick .clue.fuzzy { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .btn:active, .stud:active:enabled { transform: none; } .bigbrick .clue.fuzzy { animation: none; } .stud.go:enabled { animation: none; box-shadow: inset 0 0 0 1.1rem #c02a1d, 0 .9rem 0 #7d170f, 0 0 2.5rem .8rem #ff3b2bcc; } }
 
 /* ---------- Right and wrong ---------- */
 .fx { position: fixed; inset: 0; z-index: 10; overflow: hidden; pointer-events: none; }

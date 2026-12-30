@@ -45,13 +45,13 @@ check('board view has no clue text, talk points or Daily Double', !secrets() && 
 
 go({ type: 'open', c: 0, r: 1, now: 1000 });
 check('answer hidden while the clue is open', !JSON.stringify(publicView(s)).includes('Six'));
-check('a new clue counts down before buzzing', s.phase === 'clue' && publicView(s).opensAt === 5000);
+check('a new clue counts down before buzzing', s.phase === 'clue' && publicView(s).opensAt === 6000);
 const steps = s.history.length;
 go({ type: 'openBuzzers' });
 check('buzzers opening is not an undo step', s.phase === 'buzzing' && s.history.length === steps);
 go({ type: 'judge', id: 'a', right: false, now: 9000 });
 check('wrong answer subtracts', s.scores.a === -200);
-check('a wrong answer counts down again, that player out', s.phase === 'clue' && s.opensAt === 13000 && publicView(s).locked.join('') === 'a');
+check('a wrong answer counts down again, that player out', s.phase === 'clue' && s.opensAt === 14000 && publicView(s).locked.join('') === 'a');
 go({ type: 'openBuzzers' });
 check('wrong player is locked out', publicView(s, { buzz: { pid: 'a' } }).buzzedBy === undefined);
 go({ type: 'judge', id: 'b', right: true });
