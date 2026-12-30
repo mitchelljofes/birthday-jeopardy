@@ -23,6 +23,7 @@ const test = await load('test-questions.json');
 
 check('party file is valid', validateBank(party) === null);
 check('test file is valid', validateBank(test) === null);
+check('D&D night 2 file is valid', validateBank(await load('games/dnd-night-2.json')) === null);
 check('party board is 6 x 5', party.categories.length === 6 && party.categories.every((c) => c.clues.length === 5));
 const words = (b) => b.categories.flatMap((c) => c.clues.map((q) => q.clue));
 check('practice game shares no clues with the real one', !words(test).some((w) => words(party).includes(w)) && test.final.clue !== party.final.clue);

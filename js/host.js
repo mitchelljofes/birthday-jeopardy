@@ -9,6 +9,8 @@ import { connect } from './sync.js';
 import { $, banner, esc, money, paint, practiceNotice, problem, signed, theme } from './common.js';
 
 const SAVE_KEY = 'bj-host';
+// Game files published with the site. Any other mode plays Mitch's.
+const FILES = { test: 'test-questions.json', dnd2: 'games/dnd-night-2.json' };
 const main = $('#main');
 const tools = $('#tools');
 
@@ -85,7 +87,7 @@ async function fetchBank(mode) {
     if (missing) throw new Error(`Finish your game in the builder first. ${missing}`);
     return bank;
   }
-  const file = mode === 'test' ? 'test-questions.json' : 'questions.json';
+  const file = FILES[mode] ?? 'questions.json';
   const response = await fetch(file, { cache: 'no-store' });
   if (!response.ok) throw new Error(`Could not load ${file}.`);
   let bank;
@@ -216,6 +218,7 @@ function setupScreen() {
     { mode: 'party', title: "Mitch's game", detail: 'The birthday game, with a final round' },
     ...built.map(ownPoster),
     file,
+    { mode: 'dnd2', title: 'D&D Night 2', detail: '3 categories and a final', art: ['🏕️', '🛡️', '🔦'], color: '#c3a6ff' },
     { mode: 'test', title: 'Test game', detail: 'A short one to rehearse with' },
   ].filter(Boolean);
   return location.hash === '#jeopardy'

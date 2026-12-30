@@ -130,7 +130,7 @@ Each category's `art` is a picture path. To use your own, upload an image to the
 ## Keeping answers secret
 
 This repository is public, so a determined family member could read
-`questions.json`. A game made in the builder, or a game file kept on the host
+`questions.json` or the files in `games`. A game made in the builder, or a game file kept on the host
 device and loaded with **Play a game file saved on this device**, is never
 uploaded to GitHub. To keep Mitch's answers secret this way, the questions would
 need to be new ones, since the current ones are already published.
@@ -149,7 +149,7 @@ No build step. Run `python -m http.server` in this folder and open
 
 ## The Jeopardy folder
 
-The host page opens on the kinds of game. **Jeopardy** holds Mitch's game, the test game,
+The host page opens on the kinds of game. **Jeopardy** holds Mitch's game, D&D Night 2, the test game,
 every game built on that device, and the builder. Built games are saved in that browser only,
 so download the game file to move one to another device.
 

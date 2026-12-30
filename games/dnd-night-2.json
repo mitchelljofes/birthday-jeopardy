@@ -1,0 +1,140 @@
+{
+  "title": "D&D Night Jeopardy 2",
+  "host": "the Dungeon Master",
+  "color": "#c3a6ff",
+  "bonusPoints": 50,
+  "categories": [
+    {
+      "name": "Rest and Recovery",
+      "art": "🏕️",
+      "clues": [
+        {
+          "value": 100,
+          "clue": "You finally get a full night's long rest. What do you get back?",
+          "answer": "All your hit points and spell slots, plus most of your class features",
+          "talk": "A long rest takes at least 8 hours. Ambushes at camp can spoil it!",
+          "choices": [
+            "All your hit points and spell slots",
+            "Half your hit points and no spell slots",
+            "Your spell slots, but no hit points",
+            "Only 1 hit point for each level you have"
+          ]
+        },
+        {
+          "value": 200,
+          "clue": "The party stops for a one-hour short rest. How can you heal yourself without any magic?",
+          "answer": "Spend Hit Dice: roll them and add your Constitution modifier to each",
+          "talk": "You have one Hit Die per level, so at level 5 you have five.",
+          "choices": [
+            "Spend Hit Dice and roll them to heal",
+            "Regain all your hit points automatically",
+            "Roll a death save and heal that much",
+            "Make a Medicine check and heal the total"
+          ]
+        },
+        {
+          "value": 300,
+          "clue": "You already have 5 temporary hit points, and someone gives you 8 more. What happens?",
+          "answer": "They don't add together: you pick which amount to keep",
+          "talk": "Damage comes off temporary hit points first, and healing can't restore them.",
+          "choices": [
+            "You keep either the 5 or the 8, not both",
+            "You add them and now have 13",
+            "The 8 raises your hit point maximum",
+            "The two cancel out and you lose both"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Into Battle",
+      "art": "🛡️",
+      "clues": [
+        {
+          "value": 100,
+          "clue": "The villain is getting away! What does the Dash action give you?",
+          "answer": "Extra movement equal to your speed",
+          "talk": "With a speed of 30 feet, you can cover 60 feet that turn.",
+          "choices": [
+            "Extra movement equal to your speed",
+            "A second attack while you're running",
+            "Immunity to opportunity attacks",
+            "An extra 5 feet of movement"
+          ]
+        },
+        {
+          "value": 200,
+          "clue": "You duck behind a low wall that gives you half cover. How does that help you?",
+          "answer": "+2 to your AC and Dexterity saving throws",
+          "talk": "Three-quarters cover is even better: it gives +5.",
+          "choices": [
+            "+2 to AC and Dexterity saving throws",
+            "Attackers have disadvantage on every roll",
+            "You can't be targeted by anything",
+            "You take half damage from all attacks"
+          ]
+        },
+        {
+          "value": 300,
+          "clue": "You want to shoot the moment the door opens, but it isn't open yet. What can you do on your turn?",
+          "answer": "Take the Ready action: name the trigger, then use your reaction when it happens",
+          "talk": "Readying a spell takes concentration, and the slot is spent even if the trigger never comes.",
+          "choices": [
+            "Ready an attack and use your reaction later",
+            "Save your whole turn and take it whenever you like",
+            "Make the attack now and apply it when the door opens",
+            "Delay, and move yourself down the initiative order"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Dungeon Delving",
+      "art": "🔦",
+      "clues": [
+        {
+          "value": 100,
+          "clue": "You're listening at a door for anyone on the other side. Which skill do you roll?",
+          "answer": "Wisdom (Perception)",
+          "talk": "Perception is noticing things. Investigation is working out what they mean.",
+          "choices": [
+            "Perception",
+            "Investigation",
+            "Insight",
+            "Survival"
+          ]
+        },
+        {
+          "value": 200,
+          "clue": "The DM says you spot the tripwire without rolling a thing. How does passive Perception work?",
+          "answer": "It's a score of 10 plus your Perception bonus that the DM checks without a roll",
+          "talk": "Find it on your character sheet. Advantage adds 5 to it, and disadvantage takes 5 away.",
+          "choices": [
+            "10 plus your Perception bonus, with no roll",
+            "The DM rolls two d20s and takes the higher",
+            "It's your Wisdom score and nothing else",
+            "Your last Perception roll stays in effect"
+          ]
+        },
+        {
+          "value": 300,
+          "clue": "The floor gives way and you fall 30 feet. How much damage do you take, and how do you land?",
+          "answer": "3d6 bludgeoning damage, and you land prone",
+          "talk": "It's 1d6 for every 10 feet, up to 20d6.",
+          "choices": [
+            "3d6 damage, and you land prone",
+            "3d10 damage, and you land on your feet",
+            "30 damage, and you're stunned",
+            "1d6 damage, and you're knocked out"
+          ]
+        }
+      ]
+    }
+  ],
+  "final": {
+    "category": "Staying Alive",
+    "clue": "Your friend drops to 0 hit points. Name three different ways you could help them.",
+    "answer": "Any three: a healing spell, a healing potion, a Medicine check to stabilize them, Spare the Dying, or a healer's kit",
+    "talk": "Any healing at all wakes them up. Stabilizing stops the death saves, but they stay unconscious."
+  }
+}
