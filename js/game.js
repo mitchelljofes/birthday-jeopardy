@@ -7,7 +7,7 @@ import { surveyCategory } from './survey.js';
 // The length of the Final Jeopardy thinking music. Nobody is timed out by it.
 export const FINAL_SECONDS = 30;
 // Buzzers open by themselves this long after a clue appears, so it can be read out.
-export const BUZZ_DELAY_SECONDS = 5;
+export const BUZZ_DELAY_SECONDS = 6;
 const HISTORY_LIMIT = 30;
 
 export const randomId = (rand = Math.random) => rand().toString(36).slice(2, 10) || 'x';

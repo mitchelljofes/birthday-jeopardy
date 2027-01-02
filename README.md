@@ -68,9 +68,9 @@ Open the host page and choose **Test game**. Join with at least two phones and c
 - [ ] Anyone else who taps afterwards shows as 2nd or 3rd
 - [ ] With the family survey on, "Who said it?" appears on the board and the
       writer of an answer cannot buzz on it
-- [ ] Final Jeopardy plays thinking music, if you pressed **Click for thinking
-      music** on the TV
-- [ ] Buzzers open by themselves 5 seconds after a clue appears, counting down
+- [ ] After pressing **Click for sound** on the TV, a buzz makes a sound (a
+      different note for each player) and Final Jeopardy plays thinking music
+- [ ] Buzzers open by themselves 6 seconds after a clue appears, counting down
       on each phone's button, which then glows red
 - [ ] The question blurs on the TV when someone buzzes
 - [ ] A wrong answer subtracts points, glows red round every screen, and reopens

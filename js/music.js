@@ -57,6 +57,21 @@ export function tune(rate) {
   return track;
 }
 
+// One note for each seat, so a buzz can be told apart by ear.
+const BUZZ_NOTES = [-12, -9, -7, -5, -2, 0, 3, 5];
+
+/** A short, bright buzz in the note belonging to that seat. */
+export function buzzTone(rate, seat) {
+  const track = new Float32Array(Math.floor(0.4 * rate));
+  const f = hertz(BUZZ_NOTES[Math.max(0, seat) % BUZZ_NOTES.length]);
+  for (let i = 0; i < track.length; i++) {
+    const t = i / rate;
+    const wave = sine(f * t) + sine(3 * f * t) / 3 + sine(5 * f * t) / 5;
+    track[i] = 0.4 * wave * Math.min(1, t / 0.005, (0.4 - t) / 0.08);
+  }
+  return track;
+}
+
 export function musicPlayer(win = window) {
   const Audio = win.AudioContext || win.webkitAudioContext;
   let context = null;
@@ -98,6 +113,17 @@ export function musicPlayer(win = window) {
       source.connect(context.destination);
       source.start(0, Math.max(0, FINAL_SECONDS - left));
       playing = endsAt;
+    },
+    /** Sounds once when someone buzzes in, and leaves any music running. */
+    buzz(seat) {
+      if (!on) return;
+      const samples = buzzTone(context.sampleRate, seat);
+      const hit = context.createBuffer(1, samples.length, context.sampleRate);
+      hit.copyToChannel(samples, 0);
+      const voice = context.createBufferSource();
+      voice.buffer = hit;
+      voice.connect(context.destination);
+      voice.start();
     },
     stop,
   };

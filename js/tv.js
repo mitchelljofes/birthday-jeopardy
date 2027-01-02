@@ -132,21 +132,34 @@ function scoreStrip() {
   }).join('');
 }
 
-// Final Jeopardy thinking music, only once someone at the TV asks for it.
+// The buzz-in sound and Final Jeopardy music, only once someone at the TV asks for sound.
 const music = musicPlayer();
 const musicButton = document.createElement('button');
 musicButton.type = 'button';
 musicButton.className = 'btn small musicask';
 musicButton.hidden = true;
 document.body.append(musicButton);
-musicButton.addEventListener('click', () => { music.toggle(); render(); });
+musicButton.addEventListener('click', () => {
+  music.toggle();
+  music.buzz(0); // a sample, to check the TV can be heard
+  render();
+});
+
+// Buzzer rounds already sounded. Whatever is up when the screen opens is old news.
+let heard = null;
 
 function soundtrack() {
   const thinking = view.phase === 'final_answer';
   if (thinking) music.play(view.final.endsAt, sync.now());
   else music.stop();
-  musicButton.hidden = !music.available || !['lobby', 'final_wager', 'final_answer'].includes(view.phase) || (thinking && music.on);
-  musicButton.textContent = music.on ? '🎵 Thinking music is on. Click to turn off' : '🎵 Click for thinking music';
+  const round = view.buzzedBy ? view.roundId : null;
+  if (heard && round && !heard.has(round)) music.buzz(view.players.findIndex((p) => p.id === view.buzzedBy));
+  heard ??= new Set();
+  if (round) heard.add(round);
+  // Offered whenever sound is off, so a refreshed TV can turn it back on mid-game.
+  const quietTime = ['lobby', 'final_wager'].includes(view.phase);
+  musicButton.hidden = !music.available || (music.on && !quietTime);
+  musicButton.textContent = music.on ? '🔊 Sound is on. Click to turn off' : '🔊 Click for sound';
 }
 
 function render() {
