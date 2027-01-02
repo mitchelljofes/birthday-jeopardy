@@ -408,6 +408,72 @@
           ]
         }
       ]
+    },
+    {
+      "name": "All About Mitch",
+      "art": "art/popcorn.svg",
+      "clues": [
+        {
+          "value": 100,
+          "clue": "What snack could Mitch never give up?",
+          "answer": "Popcorn",
+          "talk": "The perfect way to have popcorn",
+          "choices": [
+            "Popcorn",
+            "Pretzels",
+            "Trail mix",
+            "Goldfish crackers"
+          ]
+        },
+        {
+          "value": 200,
+          "clue": "What is Mitch's favorite movie?",
+          "answer": "The Secret Life of Walter Mitty",
+          "talk": "The scene you love most",
+          "choices": [
+            "The Secret Life of Walter Mitty",
+            "Interstellar",
+            "Big Fish",
+            "Forrest Gump"
+          ]
+        },
+        {
+          "value": 300,
+          "clue": "While earning a bachelor's and a master's degree, what was Mitch learning just for fun?",
+          "answer": "A language",
+          "talk": "Your degrees, which language, and how you found the time",
+          "choices": [
+            "A language",
+            "The guitar",
+            "Cake decorating",
+            "Juggling"
+          ]
+        },
+        {
+          "value": 400,
+          "clue": "Name the José González song Mitch will always sing along to",
+          "answer": "Stay Alive",
+          "talk": "What the song means to you",
+          "choices": [
+            "Stay Alive",
+            "Step Out",
+            "Heartbeats",
+            "Down the Line"
+          ]
+        },
+        {
+          "value": 500,
+          "clue": "In which park did Mitch's love story start, with a picnic and an ice cream chase?",
+          "answer": "Draper Park",
+          "talk": "The first date and the ice cream chase",
+          "choices": [
+            "Draper Park",
+            "Liberty Park",
+            "Sugar House Park",
+            "Memory Grove"
+          ]
+        }
+      ]
     }
   ],
   "final": {

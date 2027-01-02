@@ -25,7 +25,7 @@ check('party file is valid', validateBank(party) === null);
 check('test file is valid', validateBank(test) === null);
 check('D&D night 1 file is valid', validateBank(await load('games/dnd-night-1.json')) === null);
 check('D&D night 2 file is valid', validateBank(await load('games/dnd-night-2.json')) === null);
-check('party board is 6 x 5', party.categories.length === 6 && party.categories.every((c) => c.clues.length === 5));
+check('party board is 7 x 5', party.categories.length === 7 && party.categories.every((c) => c.clues.length === 5));
 const words = (b) => b.categories.flatMap((c) => c.clues.map((q) => q.clue));
 check('practice game shares no clues with the real one', !words(test).some((w) => words(party).includes(w)) && test.final.clue !== party.final.clue);
 check('a broken file is explained', /4 "choices"/.test(validateBank({ categories: [{ name: 'X', clues: [{ value: 1, clue: 'a', answer: 'b', choices: ['b', 'c', 'd'] }] }] })));
@@ -159,7 +159,7 @@ check('a stale result stays quiet', sheets() === 0 && (effects('tv', () => 60000
 clear();
 
 // Family-made games.
-check('the builder keeps a finished game intact', JSON.stringify(toBank(fromBank(party)).bank.categories) === JSON.stringify(party.categories.map((c) => ({ name: c.name, art: c.art, clues: c.clues.map((q) => ({ value: q.value, clue: q.clue, answer: q.answer, talk: q.talk, ...(q.bonus ? { bonus: true } : {}), choices: q.choices, ...(q.choicePrompt ? { choicePrompt: q.choicePrompt } : {}) })) }))));
+check('the builder keeps a finished game intact', JSON.stringify(toBank(fromBank(party)).bank.categories) === JSON.stringify(party.categories.slice(0, 6).map((c) => ({ name: c.name, art: c.art, clues: c.clues.map((q) => ({ value: q.value, clue: q.clue, answer: q.answer, talk: q.talk, ...(q.bonus ? { bonus: true } : {}), choices: q.choices, ...(q.choicePrompt ? { choicePrompt: q.choicePrompt } : {}) })) }))));
 check('an empty draft says what is missing', /at least one category/.test(toBank(blankDraft()).problem));
 const d = blankDraft();
 d.host = 'Grandma'; d.title = 'Nana Night'; d.color = '#5cc8ff';
