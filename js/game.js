@@ -402,7 +402,10 @@ export function publicView(s, live = {}) {
       value: clue.value,
       daily: daily(s, `${s.clue.c}-${s.clue.r}`),
     };
-    if (s.phase !== 'dd_wager') view.clue.text = clue.clue;
+    if (s.phase !== 'dd_wager') {
+      view.clue.text = clue.clue;
+      if (clue.picture) Object.assign(view.clue, { picture: clue.picture, shape: clue.shape });
+    }
     if (clue.survey) view.clue.survey = clue.survey;
     if (s.phase === 'choices' || (s.phase === 'reveal' && s.choiceOrder)) {
       view.clue.choices = s.choiceOrder.map((i) => clue.choices[i]);

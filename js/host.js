@@ -135,6 +135,7 @@ function clueCard(clue, category) {
   return `<article class="card">
     <p class="where">${esc(category)} for ${clue.value}</p>
     <p class="question">${esc(clue.clue)}</p>
+    ${clue.picture ? `<img class="peek" src="${esc(clue.picture)}" alt="">` : ''}
     <p class="answer">${esc(clue.answer)}</p>
     ${clue.talk ? `<p class="talk"><b>Talk about:</b> ${esc(clue.talk)}</p>` : ''}
   </article>`;

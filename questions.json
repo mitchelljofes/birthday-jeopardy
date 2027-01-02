@@ -32,19 +32,23 @@
             "Twi'lek",
             "Rodian",
             "Kaminoan"
-          ]
+          ],
+          "picture": "art/q/gungan.webp",
+          "shape": 0.71
         },
         {
           "value": 300,
-          "clue": "Where do Anakin and Obi-Wan duel in Revenge of the Sith?",
-          "answer": "Mustafar",
-          "talk": "Your favorite film",
+          "clue": "On what icy planet did the Empire Strike Back in Episode V?",
+          "answer": "Hoth",
+          "talk": "The Battle of Hoth",
           "choices": [
-            "Mustafar",
-            "Geonosis",
+            "Hoth",
+            "Ilum",
             "Kashyyyk",
-            "Utapau"
-          ]
+            "Naboo"
+          ],
+          "picture": "art/q/hoth.webp",
+          "shape": 1.78
         },
         {
           "value": 400,
@@ -56,7 +60,9 @@
             "Durasteel",
             "Phrik",
             "Cortosis"
-          ]
+          ],
+          "picture": "art/q/beskar.webp",
+          "shape": 1.5
         },
         {
           "value": 500,
@@ -68,7 +74,9 @@
             "Dengar",
             "Greedo",
             "Zuckuss"
-          ]
+          ],
+          "picture": "art/q/bossk.webp",
+          "shape": 0.9
         }
       ]
     },
@@ -112,7 +120,9 @@
             "Sneak attack",
             "Smite",
             "Advantage"
-          ]
+          ],
+          "picture": "art/q/d20.png",
+          "shape": 0.89
         },
         {
           "value": 400,
@@ -136,7 +146,9 @@
             "Eberron",
             "Exandria",
             "Eberwyn"
-          ]
+          ],
+          "picture": "art/q/evergoz-map.webp",
+          "shape": 1.33
         }
       ]
     },
@@ -192,7 +204,9 @@
             "Trolls",
             "Huorns",
             "Wargs"
-          ]
+          ],
+          "picture": "art/q/treebeard.webp",
+          "shape": 0.86
         },
         {
           "value": 500,
@@ -204,7 +218,9 @@
             "Sting",
             "Andúril",
             "Orcrist"
-          ]
+          ],
+          "picture": "art/q/glamdring.webp",
+          "shape": 1.0
         }
       ]
     },
@@ -260,7 +276,9 @@
             "Pythor",
             "Ronin"
           ],
-          "choicePrompt": "Which of these is one of the Ninjago ninjas?"
+          "choicePrompt": "Which of these is one of the Ninjago ninjas?",
+          "picture": "art/q/ninjago.webp",
+          "shape": 1.78
         },
         {
           "value": 500,
@@ -303,19 +321,22 @@
             "Zombie",
             "Enderman",
             "Slime"
-          ]
+          ],
+          "picture": "art/q/creeper.png",
+          "shape": 0.49
         },
         {
           "value": 300,
-          "clue": "One of my gamer tags is Gungan ___",
-          "answer": "Sniper",
-          "talk": "The story behind the tag",
+          "clue": "One of my gamer tags is ___",
+          "answer": "GunganSniper, Deathstroke or ExpressThread 16",
+          "talk": "The story behind each tag",
           "choices": [
-            "Sniper",
-            "Scout",
-            "Slayer",
-            "Smuggler"
-          ]
+            "GunganSniper",
+            "WookieeWarrior",
+            "MandoSlayer",
+            "DroidHunter"
+          ],
+          "choicePrompt": "Which of these is one of my gamer tags?"
         },
         {
           "value": 400,
@@ -339,7 +360,9 @@
             "Beholder",
             "Aboleth",
             "Githyanki"
-          ]
+          ],
+          "picture": "art/q/mindflayer.webp",
+          "shape": 0.8
         }
       ]
     },
@@ -397,7 +420,7 @@
         },
         {
           "value": 500,
-          "clue": "Guess the movie: a villager searches for a seventh hero, the Toa of Light",
+          "clue": "Guess the movie: a villager searches for a Toa of Light to fight a growing darkness",
           "answer": "Bionicle: Mask of Light",
           "talk": "Your Bionicle memories",
           "choices": [
@@ -435,7 +458,9 @@
             "Diet Texas Tab",
             "Diet Raspberry Dream",
             "Diet Birthday Girl"
-          ]
+          ],
+          "picture": "art/q/swig.webp",
+          "shape": 0.97
         },
         {
           "value": 300,
@@ -471,7 +496,9 @@
             "Nintendo 64",
             "Sega Genesis",
             "PlayStation"
-          ]
+          ],
+          "picture": "art/q/consoles.webp",
+          "shape": 1.5
         }
       ]
     }

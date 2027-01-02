@@ -72,7 +72,11 @@ function clueScreen() {
   }
   // Blurred once someone buzzes, so they answer with what they had read.
   const fuzzy = view.buzzedBy ? ' fuzzy" aria-hidden="true' : '';
-  return brick(clue.col, `${head}<p class="clue${fuzzy}">${esc(clue.text)}</p>${below}`);
+  const words = `${head}<p class="clue${fuzzy}">${esc(clue.text)}</p>${below}`;
+  if (!clue.picture) return brick(clue.col, words);
+  return `<div class="bigbrick pictured c${clue.col % 6}" style="--shape:${Number(clue.shape) || 1}">
+    <div class="words">${words}</div>
+    <figure class="shot${fuzzy}"><img src="${esc(clue.picture)}" alt=""></figure></div>`;
 }
 
 function finalScreen() {

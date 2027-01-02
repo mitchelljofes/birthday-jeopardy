@@ -143,6 +143,15 @@ img.art { border-radius: 1vh; }
 .countdown { font-variant-numeric: tabular-nums; }
 .bigbrick .countdown { font: 400 1.6em var(--display); }
 .bigbrick .shout { font-size: min(10vh, 7vw); line-height: 1.05; overflow-wrap: anywhere; }
+/* A clue with a picture. --shape is its width over its height. */
+.bigbrick.pictured { flex-direction: row; gap: 2.5vw; padding: 3vh 3vw 4vh; }
+.pictured .words { flex: 1 1 0; min-width: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2.2vh; }
+.pictured .where .art { height: 9vh; width: 9vh; }
+.pictured .clue { font-size: min(5.6vh, 3.4vw); }
+.shot { flex: 0 0 min(44%, var(--shape) * 66vh); align-self: stretch; margin: 0; min-height: 0; container-type: size; display: grid; place-items: center; }
+.shot img { width: min(100cqw, 100cqh * var(--shape)); aspect-ratio: var(--shape); object-fit: contain; background: var(--white); border-radius: 1.2vh; box-shadow: 0 1vh 2.4vh #0005; }
+.shot.fuzzy { filter: blur(.5em); }
+.card .peek { display: block; max-width: 100%; max-height: 9rem; border-radius: 8px; }
 .bigbrick input { font: 400 9vh var(--display); width: 6em; text-align: center; text-transform: uppercase; }
 .roomcode { font-size: min(22vh, 18vw); line-height: 1; letter-spacing: .1em; }
 .joinrow { display: flex; justify-content: center; align-items: center; gap: 4vw; }

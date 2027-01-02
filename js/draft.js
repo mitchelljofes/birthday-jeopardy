@@ -53,6 +53,7 @@ const draftBoard = (categories) => categories.slice(0, MAX_CATEGORIES).map((cat)
     return {
       clue: c.clue, answer: c.answer, talk: c.talk || '', bonus: !!c.bonus,
       right, wrong: [0, 1, 2].map((n) => wrong[n] || ''), prompt: c.choicePrompt || '',
+      ...(c.picture ? { picture: c.picture, shape: c.shape } : {}),
     };
   }),
 }));
@@ -121,6 +122,7 @@ function bankBoard(list, step, label, problems) {
       } else if (wrong.some(Boolean)) {
         problems.push(`${where} needs all three wrong options, or none.`);
       }
+      if (row.picture) Object.assign(made, { picture: row.picture, shape: row.shape });
       clues.push(made);
     }
     if (!clues.length && !text(cat.name)) continue;
