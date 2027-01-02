@@ -504,9 +504,9 @@
     }
   ],
   "final": {
-    "category": "Fantasy",
-    "clue": "In The Lord of the Rings, where must the One Ring be destroyed?",
-    "answer": "Mount Doom",
-    "talk": ""
+    "category": "Star Wars",
+    "clue": "What is the name of Boba Fett's ship?",
+    "answer": "Slave I",
+    "talk": "Accept Slave 1. Your call on Firespray, the type of ship it is"
   }
 }
