@@ -463,14 +463,14 @@
         },
         {
           "value": 500,
-          "clue": "What did my wife and I do on our first date?",
-          "answer": "A picnic in the park (Draper Park)",
-          "talk": "Draper Park and the ice cream chase",
+          "clue": "What was the first video game console I played on?",
+          "answer": "Super Nintendo",
+          "talk": "The first games you played on it",
           "choices": [
-            "A picnic in the park",
-            "A movie",
-            "Bowling",
-            "An ice cream shop"
+            "Super Nintendo",
+            "Nintendo 64",
+            "Sega Genesis",
+            "PlayStation"
           ]
         }
       ]
