@@ -1,10 +1,29 @@
 import { MAX_CATEGORIES, applyOptions, blankCategory, blankDraft, deleteGame, fromBank, listGames, optionRequest, readGame, saveGame, toBank } from './draft.js';
+import { LIBRARY, readRecord, removeOnline, settle, upload } from './library.js';
+import { connect } from './sync.js';
 import { randomId } from './game.js';
 import { $, banner, esc, picture, theme } from './common.js';
 
 const COLORS = [['#ff8a1f', 'Orange'], ['#ffd23f', 'Yellow'], ['#ff7aa8', 'Pink'], ['#5cc8ff', 'Sky blue'], ['#9be05c', 'Lime'], ['#c3a6ff', 'Lavender']];
 const DRAWINGS = [['art/space.svg', 'Space'], ['art/dice.svg', 'Dice'], ['art/fantasy.svg', 'Fantasy'], ['art/bricks.svg', 'Bricks'], ['art/controller.svg', 'Games'], ['art/clapper.svg', 'Movies']];
 const form = $('#form');
+
+/** Gives up on anything the internet is too slow to answer. */
+const within = (promise, ms = 6000) => Promise.race([
+  promise,
+  new Promise((_, reject) => setTimeout(() => reject(new Error('timed out')), ms)),
+]);
+
+// Fetch the site's games before showing one. Without internet, carry on with
+// this browser's copies; they are sent the next time it is online.
+form.innerHTML = '<p role="status">Loading your games…</p>';
+let sync = null;
+try {
+  sync = await within(connect());
+  settle(sync, await within(sync.get(LIBRARY)));
+} catch {
+  banner('Could not reach the saved games. Changes stay on this device until you are back online.');
+}
 
 // ?game=ID edits that game, ?new starts another, and neither opens the latest.
 const params = new URLSearchParams(location.search);
@@ -15,16 +34,45 @@ const gameId = found?.id ?? randomId();
 let draft = found?.draft ?? blankDraft();
 let armed = false;
 
-function save() {
+let unsent = null; // the latest change not yet sent to the site
+let timer;
+const savedNote = (message) => { $('#saved').textContent = message; };
+
+async function send() {
+  clearTimeout(timer);
+  const entry = unsent;
+  if (!entry || !sync) return;
+  unsent = null;
+  const slow = setTimeout(() => savedNote('Not on the site yet. Check your internet.'), 6000);
   try {
-    saveGame(gameId, draft);
-    // So a refresh comes back to this game rather than starting another.
-    history.replaceState(null, '', `?game=${gameId}`);
+    await upload(sync, entry);
+    if (!unsent) savedNote('Saved to the site.');
   } catch {
-    banner('This browser could not save your game. Download the game file before leaving.');
+    savedNote('Not saved to the site. Download the game file to be safe.');
   }
+  clearTimeout(slow);
+}
+
+function save() {
+  const now = sync ? sync.now() : Date.now();
+  let entry = { id: gameId, draft, at: now, made: now };
+  try {
+    entry = saveGame(gameId, draft, localStorage, now);
+  } catch {
+    if (!sync) banner('This browser could not save your game. Download the game file before leaving.');
+  }
+  // So a refresh comes back to this game rather than starting another.
+  history.replaceState(null, '', `?game=${gameId}`);
+  unsent = entry;
+  savedNote(sync ? 'Saving…' : 'Saved on this device only, until you are online.');
+  clearTimeout(timer);
+  timer = setTimeout(send, 700);
   status();
 }
+
+// Don't wait when the page is being left.
+window.addEventListener('pagehide', send);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') send(); });
 
 function status() {
   const { problem } = toBank(draft);
@@ -261,14 +309,29 @@ $('#clear').addEventListener('click', (event) => {
 });
 
 $('#delete').addEventListener('click', (event) => {
-  if (event.target.textContent !== 'Tap again to delete it') {
-    event.target.textContent = 'Tap again to delete it';
+  if (event.target.textContent !== 'Tap again to delete it everywhere') {
+    event.target.textContent = 'Tap again to delete it everywhere';
     setTimeout(() => { event.target.textContent = 'Delete this game'; }, 4000);
     return;
   }
+  remove(event.target);
+});
+
+async function remove(button) {
+  if (!sync) return note('You need to be online to delete a game.');
+  clearTimeout(timer);
+  unsent = null;
+  stopFollowing();
+  try {
+    await within(removeOnline(sync, gameId));
+  } catch {
+    button.textContent = 'Delete this game';
+    follow();
+    return note('Could not delete it. Check your internet and try again.');
+  }
   deleteGame(gameId);
   location.href = 'host.html#jeopardy';
-});
+}
 
 // Fetched ahead of time: browsers only allow copying straight from a tap.
 const prompt = fetch('ai-prompt.txt').then((r) => (r.ok ? r.text() : '')).catch(() => '');
@@ -319,3 +382,22 @@ $('#fill').addEventListener('click', () => {
 });
 
 render();
+
+// Pick up changes made to this game on another device while it is open here.
+var stopFollowing = () => {};
+function follow() {
+  if (!sync) return;
+  stopFollowing = sync.on(`${LIBRARY}/${gameId}`, (record) => {
+    const mine = listGames().find((game) => game.id === gameId);
+    if (!record || !(record.at > (mine?.at ?? 0))) return;
+    if (record.deleted) return note('This game was deleted on another device. Typing here brings it back.');
+    const next = readRecord(record);
+    if (!next) return;
+    draft = next.draft;
+    unsent = null;
+    try { saveGame(gameId, draft, localStorage, next.at); } catch { /* the site has it */ }
+    render();
+    note('Updated with changes from another device.');
+  });
+}
+follow();

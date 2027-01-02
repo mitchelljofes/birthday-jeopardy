@@ -17,7 +17,7 @@ export const blankDraft = () => ({
   final: { category: '', clue: '', answer: '', talk: '' },
 });
 
-/** Every game built on this device, oldest first: [{ id, draft }]. */
+/** The games this browser holds, oldest first: [{ id, draft, at, made }]. */
 export function listGames(storage) {
   try {
     const from = storage ?? localStorage;
@@ -31,12 +31,14 @@ export function listGames(storage) {
 }
 
 /** Adds or replaces one game. Throws if the browser cannot store it. */
-export function saveGame(id, draft, storage = localStorage) {
+export function saveGame(id, draft, storage = localStorage, now = Date.now()) {
   const games = listGames(storage);
-  const at = games.findIndex((game) => game.id === id);
-  if (at < 0) games.push({ id, draft });
-  else games[at] = { id, draft };
+  const index = games.findIndex((game) => game.id === id);
+  const entry = { id, draft, at: now, made: games[index]?.made ?? now };
+  if (index < 0) games.push(entry);
+  else games[index] = entry;
   storage.setItem(GAMES_KEY, JSON.stringify(games));
+  return entry;
 }
 
 export function deleteGame(id, storage = localStorage) {

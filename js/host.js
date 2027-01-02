@@ -6,6 +6,7 @@ import { drawQuestions, surveyAnswers } from './survey.js';
 import { keepAwake } from './awake.js';
 import { hubScreen, jeopardyScreen } from './posters.js';
 import { connect } from './sync.js';
+import { LIBRARY, settle } from './library.js';
 import { $, banner, esc, money, paint, practiceNotice, problem, signed, theme } from './common.js';
 
 const SAVE_KEY = 'bj-host';
@@ -513,6 +514,8 @@ try {
   if (sync.practice) practiceNotice();
   if (state) { publish(); listen(); }
   render();
+  // Games built on any device.
+  sync.on(LIBRARY, (online) => { settle(sync, online); if (!state) render(); });
   setInterval(() => { autoOpen(); autoScore(); tick(); }, 200);
 } catch (error) {
   problem(error);

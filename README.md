@@ -34,12 +34,9 @@ Or fill it in yourself:
 2. Multiple choice is optional. **Let an AI write the multiple choice** copies a
    request to paste into Claude or another AI chat; paste its reply back and check
    the options.
-3. Open the **host** page on the same device. Your game is listed first.
+3. Open the **host** page, on any device. Your game is in the Jeopardy folder.
 
-Your game stays in your browser. To host from another device, or keep a backup,
-use **Download game file**, send it to yourself, and on the other device use
-**Play a game file saved on this device**. The builder keeps one game at a time,
-so download it before starting another.
+Games are saved to the site as you type. **Download game file** keeps a backup.
 
 ## 1. Firebase database (already set up)
 
@@ -130,10 +127,11 @@ Each category's `art` is a picture path. To use your own, upload an image to the
 ## Keeping answers secret
 
 This repository is public, so a determined family member could read
-`questions.json` or the files in `games`. A game made in the builder, or a game file kept on the host
-device and loaded with **Play a game file saved on this device**, is never
-uploaded to GitHub. To keep Mitch's answers secret this way, the questions would
-need to be new ones, since the current ones are already published.
+`questions.json` or the files in `games`. Games made in the builder are open to
+anyone who visits the site. Only a game file kept on the host device and loaded
+with **Play a game file saved on this device** stays private. To keep Mitch's
+answers secret this way, the questions would need to be new ones, since the
+current ones are already published.
 
 ## After the party
 
@@ -150,8 +148,9 @@ No build step. Run `python -m http.server` in this folder and open
 ## The Jeopardy folder
 
 The host page opens on the kinds of game. **Jeopardy** holds Mitch's game, the two D&D Night games, the test game,
-every game built on that device, and the builder. Built games are saved in that browser only,
-so download the game file to move one to another device.
+every game made in the builder, and the builder. Built games are saved online (in the database,
+under `rooms/GAMES`), so any device can carry on with them. There is no password: anyone who
+visits the site can open, change or delete them. **Download game file** makes a backup.
 
 ## Family Portraits
 

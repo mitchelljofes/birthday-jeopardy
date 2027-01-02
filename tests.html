@@ -8,6 +8,7 @@
 import { apply, newGame, publicView, validateBank, clampWager, submissionKey, everyonePicked } from './js/game.js';
 import { firebaseSync } from './js/sync.js';
 import { applyOptions, blankDraft, fromBank, optionRequest, readGame, toBank, DRAFT_KEY, deleteGame, listGames, saveGame } from './js/draft.js';
+import { merge, readRecord } from './js/library.js';
 import { roomArt } from './js/game.js';
 import { cues, effects, stamp } from './js/effects.js';
 import { keepAwake } from './js/awake.js';
@@ -208,6 +209,23 @@ check('a second game sits beside the first', listGames(fake).map((x) => x.draft.
 deleteGame('first', fake);
 deleteGame('two', fake);
 check('deleted games stay deleted', listGames(fake).length === 0);
+{
+  const named = (title) => ({ ...blankDraft(), title });
+  const record = (title, at) => ({ json: JSON.stringify(named(title)), at, made: at });
+  const mine = (id, title, at) => ({ id, draft: named(title), at, made: at });
+  const titles = ({ games }) => games.map((g) => g.draft.title).join();
+  const sent = ({ send }) => send.map((g) => g.id).join();
+  const newer = merge([mine('a', 'Old', 1)], { a: record('From the laptop', 5) }, 9);
+  check('a newer change from another device wins', titles(newer) === 'From the laptop' && sent(newer) === '');
+  const ahead = merge([mine('a', 'Edited offline', 7)], { a: record('Old', 5) }, 9);
+  check('a newer change made here is sent to the site', titles(ahead) === 'Edited offline' && sent(ahead) === 'a');
+  check('games from other devices appear here', titles(merge([], { b: record('Second', 3), a: record('First', 2) }, 9)) === 'First,Second');
+  const missing = merge([{ id: 'a', draft: named('Only here') }], null, 9);
+  check('a game built before this is sent to the site', sent(missing) === 'a' && missing.games[0].at === 9);
+  check('a game deleted elsewhere goes here too', titles(merge([mine('a', 'Gone', 1)], { a: { deleted: true, at: 4 } }, 9)) === '');
+  const junk = merge([mine('a', 'Safe', 1)], { a: { json: '{"oops":1}', at: 8 }, z: { json: 'not json', at: 8 } }, 9);
+  check('a damaged record is ignored and repaired', titles(junk) === 'Safe' && sent(junk) === 'a' && readRecord(null) === null);
+}
 
 const promptText = await (await fetch('ai-prompt.txt', { cache: 'no-store' })).text();
 const reply = `Here you go!\n\`\`\`json\n${promptText.slice(promptText.indexOf('{'), promptText.lastIndexOf('}') + 1)}\n\`\`\``;
